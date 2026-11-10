@@ -1,0 +1,22 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>Дашборд программы</h3>
+<div class="row g-3">
+  <div class="col-md-3"><div class="card p-3">Проектов: <b>{{ projects_total }}</b> (опубл. {{ projects_published }})</div></div>
+  <div class="col-md-3"><div class="card p-3">Задач: <b>{{ tasks_total }}</b> (открыто {{ tasks_open }})</div></div>
+  <div class="col-md-3"><div class="card p-3">Студентов: <b>{{ students_total }}</b></div></div>
+  <div class="col-md-3"><div class="card p-3">Заявок: <b>{{ apps_total }}</b> (одобрено {{ apps_approved }})</div></div>
+  <div class="col-md-3"><div class="card p-3">Принято задач: <b>{{ assignments_accepted }}</b></div></div>
+  <div class="col-md-3"><div class="card p-3">Начислено: <b>{{ accrued_total }} руб.</b></div></div>
+  <div class="col-md-3"><div class="card p-3">Выплачено: <b>{{ paid_total }} руб.</b></div></div>
+</div>
+
+<h5 class="mt-4">По бизнес-направлениям</h5>
+<ul class="list-group">
+  {% for bu in by_bu %}
+    <li class="list-group-item">{{ bu.name }} — проектов: {{ bu.projects }}</li>
+  {% endfor %}
+</ul>
+
+<a href="{% url 'export_payments_csv' %}" class="btn btn-outline-primary mt-3">Экспорт начислений (CSV)</a>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>Новая задача в «{{ project.title }}»</h3>
+<form method="post" class="col-md-8">
+  {% csrf_token %}{{ form.as_p }}
+  <button class="btn btn-primary">Создать</button>
+</form>
+{% endblock %}

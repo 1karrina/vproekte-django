@@ -1,0 +1,16 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>{{ task.title }}</h3>
+<p><b>Проект:</b> {{ task.project.title }} ({{ task.project.business_unit }})</p>
+<p><b>Ставка:</b> {{ task.rate }} руб./ч | <b>Дедлайн:</b> {{ task.deadline }}</p>
+<p>{{ task.description|linebreaks }}</p>
+{% if task.requirements %}<p><b>Требования:</b> {{ task.requirements }}</p>{% endif %}
+
+{% if user.profile.role == 'student' or user.profile.role == 'teacher' %}
+  {% if already %}
+    <div class="alert alert-info">Вы уже подали заявку на эту задачу.</div>
+  {% else %}
+    <a href="{% url 'apply_task' task.pk %}" class="btn btn-primary">Подать заявку</a>
+  {% endif %}
+{% endif %}
+{% endblock %}

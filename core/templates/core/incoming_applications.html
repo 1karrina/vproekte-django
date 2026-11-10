@@ -1,0 +1,23 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>Входящие заявки</h3>
+<table class="table">
+  <thead><tr><th>Задача</th><th>Студент</th><th>Мотивация</th><th>Статус</th><th></th></tr></thead>
+  <tbody>
+  {% for a in applications %}
+    <tr>
+      <td>{{ a.task.title }}</td>
+      <td>{{ a.student.get_full_name|default:a.student.username }}</td>
+      <td>{{ a.motivation|truncatechars:80 }}</td>
+      <td>{{ a.get_status_display }}</td>
+      <td>
+        {% if a.status == 'pending' or a.status == 'invited' %}
+          <a href="{% url 'approve_application' a.pk %}" class="btn btn-sm btn-success">Одобрить</a>
+          <a href="{% url 'reject_application' a.pk %}" class="btn btn-sm btn-outline-danger">Отклонить</a>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="5">Заявок нет.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

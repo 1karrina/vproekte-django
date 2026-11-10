@@ -1,0 +1,23 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>{{ project.title }}</h3>
+<p>{{ project.description|linebreaks }}</p>
+<p><b>Направление:</b> {{ project.business_unit }}</p>
+
+<h5>Задачи</h5>
+<table class="table">
+  <thead><tr><th>Задача</th><th>Ставка</th><th>Дедлайн</th><th>Статус</th></tr></thead>
+  <tbody>
+  {% for t in tasks %}
+    <tr>
+      <td>{{ t.title }}</td><td>{{ t.rate }}</td><td>{{ t.deadline }}</td>
+      <td>{{ t.get_status_display }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="4">Задач нет.</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+{% if user == project.manager %}
+  <a href="{% url 'task_create' project.pk %}" class="btn btn-primary">+ Задача</a>
+{% endif %}
+{% endblock %}

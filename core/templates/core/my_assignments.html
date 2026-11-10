@@ -1,0 +1,22 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>Мои задачи</h3>
+<table class="table">
+  <thead><tr><th>Задача</th><th>Статус</th><th>Часы</th><th></th></tr></thead>
+  <tbody>
+  {% for a in assignments %}
+    <tr>
+      <td>{{ a.task.title }}</td>
+      <td>{{ a.get_status_display }}</td>
+      <td>{{ a.hours }}</td>
+      <td>
+        {% if a.status != 'accepted' %}
+          <a href="{% url 'submit_result' a.pk %}" class="btn btn-sm btn-primary">Отправить результат</a>
+        {% endif %}
+        {% if a.manager_comment %}<div class="text-muted small">Комментарий: {{ a.manager_comment }}</div>{% endif %}
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="4">Задач нет.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

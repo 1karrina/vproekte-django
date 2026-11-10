@@ -1,0 +1,31 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>Открытые задачи</h3>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-auto">
+    <select name="bu" class="form-select">
+      <option value="">Все направления</option>
+      {% for bu in business_units %}
+        <option value="{{ bu.id }}" {% if selected_bu == bu.id|stringformat:'s' %}selected{% endif %}>{{ bu.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-secondary">Фильтр</button></div>
+</form>
+<table class="table table-striped">
+  <thead><tr><th>Задача</th><th>Проект</th><th>Ставка</th><th>Дедлайн</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tasks %}
+    <tr>
+      <td>{{ t.title }}</td>
+      <td>{{ t.project.title }}</td>
+      <td>{{ t.rate }} руб./ч</td>
+      <td>{{ t.deadline }}</td>
+      <td><a href="{% url 'task_detail' t.pk %}" class="btn btn-sm btn-outline-primary">Подробнее</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5">Задач нет.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

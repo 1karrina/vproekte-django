@@ -1,0 +1,10 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>Отклонить заявку</h3>
+<p>{{ application.student.username }} → {{ application.task.title }}</p>
+<form method="post">
+  {% csrf_token %}
+  <textarea name="comment" class="form-control mb-2" placeholder="Комментарий"></textarea>
+  <button class="btn btn-danger">Отклонить</button>
+</form>
+{% endblock %}

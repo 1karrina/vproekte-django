@@ -1,0 +1,8 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>Результат по задаче «{{ assignment.task.title }}»</h3>
+<form method="post" enctype="multipart/form-data" class="col-md-6">
+  {% csrf_token %}{{ form.as_p }}
+  <button class="btn btn-primary">Отправить на проверку</button>
+</form>
+{% endblock %}

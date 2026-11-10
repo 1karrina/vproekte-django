@@ -1,0 +1,10 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>Заявка на «{{ task.title }}»</h3>
+<form method="post" class="col-md-8">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-primary">Отправить</button>
+  <a href="{% url 'task_detail' task.pk %}" class="btn btn-link">Отмена</a>
+</form>
+{% endblock %}

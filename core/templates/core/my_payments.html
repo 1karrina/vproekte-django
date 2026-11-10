@@ -1,0 +1,19 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>Мои вознаграждения</h3>
+<table class="table">
+  <thead><tr><th>Задача</th><th>Часы</th><th>Сумма</th><th>Статус</th><th>Дата</th></tr></thead>
+  <tbody>
+  {% for p in payments %}
+    <tr>
+      <td>{{ p.assignment.task.title }}</td>
+      <td>{{ p.assignment.hours }}</td>
+      <td>{{ p.amount }} руб.</td>
+      <td>{{ p.get_status_display }}</td>
+      <td>{{ p.created_at|date:"d.m.Y" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="5">Начислений нет.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p><b>Итого:</b> {{ total }} руб.</p>
+{% endblock %}

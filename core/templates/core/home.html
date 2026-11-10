@@ -1,0 +1,76 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>Добро пожаловать, {{ user.first_name|default:user.username }}!</h3>
+<p class="text-muted">Роль: {{ profile.get_role_display }}</p>
+
+{% if profile.role == 'student' or profile.role == 'teacher' %}
+  <h5 class="mt-4">Доступные задачи</h5>
+  <ul class="list-group">
+    {% for t in available_tasks %}
+      <li class="list-group-item d-flex justify-content-between">
+        <span><a href="{% url 'task_detail' t.pk %}">{{ t.title }}</a> — {{ t.rate }} руб./ч</span>
+        <span class="badge bg-secondary">{{ t.project.business_unit }}</span>
+      </li>
+    {% empty %}
+      <li class="list-group-item">Пока нет открытых задач.</li>
+    {% endfor %}
+  </ul>
+  <h5 class="mt-4">Мои заявки</h5>
+  <ul class="list-group">
+    {% for a in my_applications %}
+      <li class="list-group-item">{{ a.task.title }} — <b>{{ a.get_status_display }}</b></li>
+    {% empty %}
+      <li class="list-group-item">Заявок нет.</li>
+    {% endfor %}
+  </ul>
+{% endif %}
+
+{% if profile.role == 'manager' %}
+  <h5 class="mt-4">Мои проекты</h5>
+  <ul class="list-group">
+    {% for p in my_projects %}
+      <li class="list-group-item"><a href="{% url 'project_detail' p.pk %}">{{ p.title }}</a> — {{ p.get_status_display }}</li>
+    {% empty %}
+      <li class="list-group-item">Проектов нет. <a href="{% url 'project_create' %}">Создать</a></li>
+    {% endfor %}
+  </ul>
+  <h5 class="mt-4">Новые заявки</h5>
+  <ul class="list-group">
+    {% for a in incoming %}
+      <li class="list-group-item">{{ a.student.username }} → {{ a.task.title }}</li>
+    {% empty %}
+      <li class="list-group-item">Нет новых заявок.</li>
+    {% endfor %}
+  </ul>
+  <h5 class="mt-4">На приёмке</h5>
+  <ul class="list-group">
+    {% for r in on_review %}
+      <li class="list-group-item">{{ r.student.username }} / {{ r.task.title }} — {{ r.hours }} ч</li>
+    {% empty %}
+      <li class="list-group-item">Пусто.</li>
+    {% endfor %}
+  </ul>
+{% endif %}
+
+{% if profile.role == 'curator' or profile.role == 'admin' %}
+  <div class="row mt-4">
+    <div class="col-md-3"><div class="card p-3">Проектов: <b>{{ projects_count }}</b></div></div>
+    <div class="col-md-3"><div class="card p-3">Задач: <b>{{ tasks_count }}</b></div></div>
+    <div class="col-md-3"><div class="card p-3">Студентов: <b>{{ students_count }}</b></div></div>
+    <div class="col-md-3"><div class="card p-3">Начислено: <b>{{ accruals }} руб.</b></div></div>
+  </div>
+  <a class="btn btn-outline-primary mt-3" href="{% url 'dashboard' %}">Перейти к дашборду</a>
+{% endif %}
+
+{% if profile.role == 'finance' %}
+  <h5 class="mt-4">Начисления к выплате</h5>
+  <ul class="list-group">
+    {% for p in accruals %}
+      <li class="list-group-item">{{ p.assignment.student.username }} — {{ p.amount }} руб.</li>
+    {% empty %}
+      <li class="list-group-item">Нет начислений.</li>
+    {% endfor %}
+  </ul>
+  <a class="btn btn-outline-primary mt-3" href="{% url 'finance_accruals' %}">Все начисления</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h3>На доработку</h3>
+<p>{{ assignment.student.username }} / {{ assignment.task.title }}</p>
+<form method="post">
+  {% csrf_token %}
+  <textarea name="comment" class="form-control mb-2" placeholder="Что нужно доработать"></textarea>
+  <button class="btn btn-warning">Отправить</button>
+</form>
+{% endblock %}
