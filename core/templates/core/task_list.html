@@ -1,31 +1,69 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<h3>Открытые задачи</h3>
-<form method="get" class="row g-2 mb-3">
-  <div class="col-auto">
-    <select name="bu" class="form-select">
-      <option value="">Все направления</option>
-      {% for bu in business_units %}
-        <option value="{{ bu.id }}" {% if selected_bu == bu.id|stringformat:'s' %}selected{% endif %}>{{ bu.name }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-auto"><button class="btn btn-secondary">Фильтр</button></div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Открытые задачи</h3>
+</div>
+
+<!-- Форма фильтрации и поиска -->
+<form method="get" class="row g-2 mb-4 bg-light p-3 rounded border">
+    <div class="col-md-4">
+        <input type="text" name="q" class="form-control" placeholder="Поиск по названию..." value="{{ query|default:'' }}">
+    </div>
+    <div class="col-md-4">
+        <select name="bu" class="form-select">
+            <option value="">Все направления</option>
+            {% for bu in business_units %}
+                <option value="{{ bu.id }}" {% if selected_bu == bu.id|stringformat:'s' %}selected{% endif %}>{{ bu.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-primary w-100" type="submit">Найти</button>
+    </div>
+    <div class="col-md-2">
+        <a href="{% url 'task_list' %}" class="btn btn-outline-secondary w-100">Сброс</a>
+    </div>
 </form>
-<table class="table table-striped">
-  <thead><tr><th>Задача</th><th>Проект</th><th>Ставка</th><th>Дедлайн</th><th></th></tr></thead>
+
+<!-- Таблица задач -->
+<table class="table table-striped table-hover align-middle">
+  <thead class="table-dark">
+    <tr>
+      <th>Задача</th>
+      <th>Проект</th>
+      <th>Ставка</th>
+      <th>Дедлайн</th>
+      <th></th>
+    </tr>
+  </thead>
   <tbody>
-  {% for t in tasks %}
+  {% for t in page_obj %}
     <tr>
       <td>{{ t.title }}</td>
       <td>{{ t.project.title }}</td>
       <td>{{ t.rate }} руб./ч</td>
-      <td>{{ t.deadline }}</td>
+      <td>{{ t.deadline|date:"d.m.Y" }}</td>
       <td><a href="{% url 'task_detail' t.pk %}" class="btn btn-sm btn-outline-primary">Подробнее</a></td>
     </tr>
   {% empty %}
-    <tr><td colspan="5">Задач нет.</td></tr>
+    <tr><td colspan="5" class="text-center py-3">Задач не найдено.</td></tr>
   {% endfor %}
   </tbody>
 </table>
+
+<!-- Пагинация -->
+{% if page_obj.has_other_pages %}
+<nav aria-label="Page navigation">
+  <ul class="pagination justify-content-center">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query|default:'' }}&bu={{ selected_bu|default:'' }}">Назад</a></li>
+    {% endif %}
+    <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query|default:'' }}&bu={{ selected_bu|default:'' }}">Вперед</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
 {% endblock %}

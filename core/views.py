@@ -5,9 +5,9 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import HttpResponse
 from django.utils import timezone
-from django.db.models import Sum, Count
-from .models import (Profile, BusinessUnit, Project, Task, Application,
-                     Assignment, Payment)
+from django.db.models import Sum, Count, Q
+from django.core.paginator import Paginator
+from .models import Profile, BusinessUnit, Project, Task, Application, Assignment, Payment
 from .forms import RegisterForm, ProjectForm, TaskForm, ApplicationForm, ResultForm
 
 
@@ -45,18 +45,18 @@ def home(request):
     profile = request.user.profile
     ctx = {'profile': profile}
 
-    if profile.role == 'student':
-        ctx['available_tasks'] = Task.objects.filter(status='open')[:10]
+    if profile.role == 'student' or profile.role == 'teacher':
+        ctx['available_tasks'] = Task.objects.filter(status='open')[:5]
         ctx['my_applications'] = Application.objects.filter(student=request.user)
         ctx['my_assignments'] = Assignment.objects.filter(student=request.user)
     elif profile.role == 'manager':
         ctx['my_projects'] = Project.objects.filter(manager=request.user)
         ctx['incoming'] = Application.objects.filter(
             task__project__manager=request.user, status='pending'
-        )
+        )[:5]
         ctx['on_review'] = Assignment.objects.filter(
             task__project__manager=request.user, status='on_review'
-        )
+        )[:5]
     elif profile.role in ('curator', 'admin'):
         ctx['projects_count'] = Project.objects.count()
         ctx['tasks_count'] = Task.objects.count()
@@ -70,14 +70,26 @@ def home(request):
 # ---------- Лента задач ----------
 @login_required
 def task_list(request):
-    tasks = Task.objects.filter(status='open').select_related('project')
+    tasks = Task.objects.filter(status='open').select_related('project', 'project__business_unit')
     bu = request.GET.get('bu')
     if bu:
         tasks = tasks.filter(project__business_unit_id=bu)
+    
+    # Поиск
+    query = request.GET.get('q')
+    if query:
+        tasks = tasks.filter(Q(title__icontains=query) | Q(description__icontains=query))
+
+    # Пагинация
+    paginator = Paginator(tasks, 5)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
     return render(request, 'core/task_list.html', {
-        'tasks': tasks,
+        'page_obj': page_obj,
         'business_units': BusinessUnit.objects.all(),
         'selected_bu': bu,
+        'query': query
     })
 
 
@@ -158,7 +170,21 @@ def incoming_applications(request):
     apps = Application.objects.filter(
         task__project__manager=request.user
     ).select_related('task', 'student').order_by('-applied_at')
-    return render(request, 'core/incoming_applications.html', {'applications': apps})
+    
+    # Фильтр по статусу
+    status_filter = request.GET.get('status', '')
+    if status_filter:
+        apps = apps.filter(status=status_filter)
+
+    # Пагинация
+    paginator = Paginator(apps, 10)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    return render(request, 'core/incoming_applications.html', {
+        'page_obj': page_obj,
+        'status_filter': status_filter
+    })
 
 
 @login_required
