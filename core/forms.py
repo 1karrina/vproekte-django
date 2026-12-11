@@ -17,6 +17,7 @@ class RegisterForm(UserCreationForm):
     email = forms.EmailField(label='Email')
     role = forms.ChoiceField(label='Роль', choices=ROLE_CHOICES)
     university = forms.CharField(label='Вуз / организация', required=False)
+    card_number = forms.CharField(label='Номер карты (для студентов)', required=False)
 
     class Meta:
         model = User
@@ -31,6 +32,7 @@ class RegisterForm(UserCreationForm):
             user.save()
             user.profile.role = self.cleaned_data['role']
             user.profile.university = self.cleaned_data.get('university', '')
+            user.profile.card_number = self.cleaned_data.get('card_number', '')
             user.profile.save()
         return user
 
@@ -44,7 +46,10 @@ class ProjectForm(forms.ModelForm):
 class TaskForm(forms.ModelForm):
     class Meta:
         model = Task
-        fields = ('title', 'description', 'requirements', 'rate', 'deadline')
+        fields = ('title', 'description', 'requirements', 'payment_amount', 'deadline')
+        widgets = {
+            'deadline': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+        }
 
 
 class ApplicationForm(forms.ModelForm):
@@ -57,5 +62,4 @@ class ApplicationForm(forms.ModelForm):
 class ResultForm(forms.ModelForm):
     class Meta:
         model = Assignment
-        fields = ('hours', 'result_file', 'result_url')
-        widgets = {'hours': forms.NumberInput(attrs={'step': '0.5'})}
+        fields = ('result_file', 'result_url')

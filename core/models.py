@@ -17,7 +17,11 @@ class Profile(models.Model):
     university = models.CharField(max_length=200, blank=True)
     specialty = models.CharField(max_length=200, blank=True)
     course = models.PositiveIntegerField(null=True, blank=True)
-    competencies = models.TextField(blank=True)
+    competencies = models.TextField(blank=True, verbose_name="Портфолио / Навыки")
+    
+    # Новые поля для выплат и баланса
+    card_number = models.CharField(max_length=30, blank=True, verbose_name="Номер карты")
+    balance = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="Текущий баланс (невыплаченные)")
 
     def __str__(self):
         return f"{self.user.get_full_name() or self.user.username} ({self.get_role_display()})"
@@ -57,8 +61,11 @@ class Task(models.Model):
     title = models.CharField(max_length=300)
     description = models.TextField()
     requirements = models.TextField(blank=True, help_text='Требуемые компетенции')
-    rate = models.DecimalField(max_digits=10, decimal_places=2, help_text='Ставка руб./час')
-    deadline = models.DateField()
+    
+    # ИЗМЕНЕНО: теперь это фиксированная сумма, а не ставка в час
+    payment_amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Сумма выплаты за работу")
+    
+    deadline = models.DateField(verbose_name="Дедлайн")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='open')
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -75,7 +82,7 @@ class Application(models.Model):
     ]
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='applications')
     student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='applications')
-    motivation = models.TextField()
+    motivation = models.TextField(verbose_name="Мотивация")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     manager_comment = models.TextField(blank=True)
     applied_at = models.DateTimeField(auto_now_add=True)
@@ -97,7 +104,8 @@ class Assignment(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='assignments')
     student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='assignments')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='in_work')
-    hours = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    
+    # УБРАНО поле hours
     result_file = models.FileField(upload_to='results/', blank=True, null=True)
     result_url = models.URLField(blank=True)
     manager_comment = models.TextField(blank=True)

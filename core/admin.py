@@ -4,7 +4,7 @@ from .models import Profile, BusinessUnit, Project, Task, Application, Assignmen
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
-    list_display = ('user', 'role', 'university')
+    list_display = ('user', 'role', 'university', 'balance')
     list_filter = ('role',)
 
 
@@ -21,7 +21,8 @@ class ProjectAdmin(admin.ModelAdmin):
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
-    list_display = ('title', 'project', 'rate', 'deadline', 'status')
+    # Изменили rate на payment_amount
+    list_display = ('title', 'project', 'payment_amount', 'deadline', 'status')
     list_filter = ('status', 'project__business_unit')
 
 
@@ -33,7 +34,8 @@ class ApplicationAdmin(admin.ModelAdmin):
 
 @admin.register(Assignment)
 class AssignmentAdmin(admin.ModelAdmin):
-    list_display = ('task', 'student', 'status', 'hours')
+    # Убрали hours
+    list_display = ('task', 'student', 'status')
     list_filter = ('status',)
 
 

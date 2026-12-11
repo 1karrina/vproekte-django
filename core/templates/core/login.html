@@ -1,10 +1,18 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<h3>Вход</h3>
-<form method="post" class="col-md-4">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button class="btn btn-primary">Войти</button>
-  <a href="{% url 'register' %}" class="btn btn-link">Нет аккаунта?</a>
-</form>
+<div class="row justify-content-center mt-5">
+  <div class="col-md-5">
+    <div class="card p-5">
+      <h3 class="text-center mb-4 fw-bold">Вход в систему</h3>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-primary w-100 mt-3">Войти</button>
+      </form>
+      <div class="text-center mt-3">
+        <a href="{% url 'register' %}" class="text-success text-decoration-none">Нет аккаунта? Зарегистрироваться</a>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

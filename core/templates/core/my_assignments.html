@@ -1,22 +1,26 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<h3>Мои задачи</h3>
-<table class="table">
-  <thead><tr><th>Задача</th><th>Статус</th><th>Часы</th><th></th></tr></thead>
-  <tbody>
+<h3 class="fw-bold mb-4 mt-2">Мои задачи</h3>
+<div class="row">
   {% for a in assignments %}
-    <tr>
-      <td>{{ a.task.title }}</td>
-      <td>{{ a.get_status_display }}</td>
-      <td>{{ a.hours }}</td>
-      <td>
-        {% if a.status != 'accepted' %}
-          <a href="{% url 'submit_result' a.pk %}" class="btn btn-sm btn-primary">Отправить результат</a>
-        {% endif %}
-        {% if a.manager_comment %}<div class="text-muted small">Комментарий: {{ a.manager_comment }}</div>{% endif %}
-      </td>
-    </tr>
-  {% empty %}<tr><td colspan="4">Задач нет.</td></tr>{% endfor %}
-  </tbody>
-</table>
+    <div class="col-md-6">
+      <div class="card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <h5 class="fw-bold mb-0">{{ a.task.title }}</h5>
+            <span class="badge bg-success">{{ a.task.payment_amount }} ₽</span>
+        </div>
+        <p class="text-muted small mb-3">{{ a.task.description|truncatechars:80 }}</p>
+        <div class="mt-auto d-flex justify-content-between align-items-center">
+            <span class="badge bg-secondary">{{ a.get_status_display }}</span>
+            {% if a.status != 'accepted' %}
+              <a href="{% url 'submit_result' a.pk %}" class="btn btn-sm btn-primary">Отправить файл</a>
+            {% endif %}
+        </div>
+        {% if a.manager_comment %}<div class="alert alert-danger mt-3 p-2 small mb-0">{{ a.manager_comment }}</div>{% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12"><div class="alert alert-info">У вас пока нет активных задач.</div></div>
+  {% endfor %}
+</div>
 {% endblock %}

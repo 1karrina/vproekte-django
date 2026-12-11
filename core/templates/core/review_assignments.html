@@ -1,22 +1,42 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<h3>На приёмке</h3>
-<table class="table">
-  <thead><tr><th>Студент</th><th>Задача</th><th>Часы</th><th>Файл</th><th></th></tr></thead>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Приёмка работ</h3>
+</div>
+
+<form method="get" class="row g-2 mb-3 bg-light p-2 rounded align-items-center border">
+    <div class="col-auto"><label class="col-form-label fw-bold small">Статус:</label></div>
+    <div class="col-auto">
+        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="on_review" {% if status_filter == 'on_review' or not status_filter %}selected{% endif %}>Ждут проверки</option>
+            <option value="accepted" {% if status_filter == 'accepted' %}selected{% endif %}>Принятые</option>
+            <option value="needs_revision" {% if status_filter == 'needs_revision' %}selected{% endif %}>На доработке</option>
+        </select>
+    </div>
+</form>
+
+<table class="table table-bordered align-middle shadow-sm">
+  <thead class="table-light">
+    <tr><th>Студент</th><th>Задача</th><th>Портфолио / Навыки</th><th>Файл</th><th>Действия</th></tr>
+  </thead>
   <tbody>
   {% for a in items %}
     <tr>
       <td>{{ a.student.get_full_name|default:a.student.username }}</td>
-      <td>{{ a.task.title }}</td>
-      <td>{{ a.hours }}</td>
-      <td>{% if a.result_file %}<a href="{{ a.result_file.url }}">файл</a>{% endif %}
-          {% if a.result_url %}<a href="{{ a.result_url }}" target="_blank">ссылка</a>{% endif %}</td>
+      <td>{{ a.task.title }} <br><small class="text-success">{{ a.task.payment_amount }} ₽</small></td>
+      <td><small class="text-muted">{{ a.student.profile.competencies|default:"Не заполнено"|truncatechars:50 }}</small></td>
       <td>
-        <a href="{% url 'accept_assignment' a.pk %}" class="btn btn-sm btn-success">Принять</a>
-        <a href="{% url 'request_revision' a.pk %}" class="btn btn-sm btn-outline-warning">На доработку</a>
+          {% if a.result_file %}<a href="{{ a.result_file.url }}" target="_blank">Скачать файл</a>{% endif %}
+          {% if a.result_url %}<a href="{{ a.result_url }}" target="_blank">Ссылка</a>{% endif %}
+      </td>
+      <td>
+        {% if a.status == 'on_review' %}
+          <a href="{% url 'accept_assignment' a.pk %}" class="btn btn-sm btn-success">Принять</a>
+          <a href="{% url 'request_revision' a.pk %}" class="btn btn-sm btn-outline-warning">Доработка</a>
+        {% endif %}
       </td>
     </tr>
-  {% empty %}<tr><td colspan="5">Пусто.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="5" class="text-center py-4">Работ с таким статусом нет.</td></tr>{% endfor %}
   </tbody>
 </table>
 {% endblock %}

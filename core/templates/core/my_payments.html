@@ -1,19 +1,40 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<h3>Мои вознаграждения</h3>
-<table class="table">
-  <thead><tr><th>Задача</th><th>Часы</th><th>Сумма</th><th>Статус</th><th>Дата</th></tr></thead>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Вознаграждения</h3>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card p-4 shadow-sm border-start border-4 border-warning">
+            <h5 class="text-muted">Текущий баланс (ожидает выплаты)</h5>
+            <h2 class="text-warning">{{ balance }} ₽</h2>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-4 shadow-sm border-start border-4 border-success">
+            <h5 class="text-muted">Всего выплачено на карту</h5>
+            <h2 class="text-success">{{ total_paid }} ₽</h2>
+        </div>
+    </div>
+</div>
+
+<table class="table table-striped table-hover shadow-sm">
+  <thead>
+    <tr><th>Задача</th><th>Сумма (фикс)</th><th>Статус</th><th>Дата начисления</th></tr>
+  </thead>
   <tbody>
   {% for p in payments %}
     <tr>
       <td>{{ p.assignment.task.title }}</td>
-      <td>{{ p.assignment.hours }}</td>
-      <td>{{ p.amount }} руб.</td>
-      <td>{{ p.get_status_display }}</td>
+      <td>{{ p.amount }} ₽</td>
+      <td>
+        {% if p.status == 'accrued' %}<span class="badge bg-warning text-dark">В обработке</span>
+        {% else %}<span class="badge bg-success">Выплачено</span>{% endif %}
+      </td>
       <td>{{ p.created_at|date:"d.m.Y" }}</td>
     </tr>
-  {% empty %}<tr><td colspan="5">Начислений нет.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="4" class="text-center">Начислений нет.</td></tr>{% endfor %}
   </tbody>
 </table>
-<p><b>Итого:</b> {{ total }} руб.</p>
 {% endblock %}

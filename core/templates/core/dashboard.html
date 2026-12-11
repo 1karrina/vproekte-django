@@ -1,22 +1,83 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<h3>Дашборд программы</h3>
-<div class="row g-3">
-  <div class="col-md-3"><div class="card p-3">Проектов: <b>{{ projects_total }}</b> (опубл. {{ projects_published }})</div></div>
-  <div class="col-md-3"><div class="card p-3">Задач: <b>{{ tasks_total }}</b> (открыто {{ tasks_open }})</div></div>
-  <div class="col-md-3"><div class="card p-3">Студентов: <b>{{ students_total }}</b></div></div>
-  <div class="col-md-3"><div class="card p-3">Заявок: <b>{{ apps_total }}</b> (одобрено {{ apps_approved }})</div></div>
-  <div class="col-md-3"><div class="card p-3">Принято задач: <b>{{ assignments_accepted }}</b></div></div>
-  <div class="col-md-3"><div class="card p-3">Начислено: <b>{{ accrued_total }} руб.</b></div></div>
-  <div class="col-md-3"><div class="card p-3">Выплачено: <b>{{ paid_total }} руб.</b></div></div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Дашборд программы</h3>
+    <a href="{% url 'export_payments_csv' %}" class="btn btn-outline-primary">Экспорт начислений (CSV)</a>
 </div>
 
-<h5 class="mt-4">По бизнес-направлениям</h5>
-<ul class="list-group">
-  {% for bu in by_bu %}
-    <li class="list-group-item">{{ bu.name }} — проектов: {{ bu.projects }}</li>
-  {% endfor %}
-</ul>
+<!-- Фильтр по датам -->
+<form method="get" class="row g-2 mb-4 bg-light p-3 rounded border align-items-end">
+    <div class="col-auto">
+        <label class="form-label small mb-0">С даты:</label>
+        <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date|default:'' }}">
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">По дату:</label>
+        <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date|default:'' }}">
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-sm btn-primary">Применить</button>
+        <a href="{% url 'dashboard' %}" class="btn btn-sm btn-outline-secondary">Сброс</a>
+    </div>
+</form>
 
-<a href="{% url 'export_payments_csv' %}" class="btn btn-outline-primary mt-3">Экспорт начислений (CSV)</a>
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card p-3 shadow-sm border-0 bg-primary text-white">Проектов: <h4>{{ projects_total }}</h4><small>(опубл. {{ projects_published }})</small></div></div>
+  <div class="col-md-3"><div class="card p-3 shadow-sm border-0 bg-info text-dark">Задач: <h4>{{ tasks_total }}</h4><small>(открыто {{ tasks_open }})</small></div></div>
+  <div class="col-md-3"><div class="card p-3 shadow-sm border-0 bg-success text-white">Начислено: <h4>{{ accrued_total }} ₽</h4></div></div>
+  <div class="col-md-3"><div class="card p-3 shadow-sm border-0 bg-dark text-white">Выплачено: <h4>{{ paid_total }} ₽</h4></div></div>
+</div>
+
+<div class="row">
+    <!-- Таблица по направлениям -->
+    <div class="col-md-6">
+        <h5>По бизнес-направлениям</h5>
+        <ul class="list-group shadow-sm">
+          {% for bu in by_bu %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              {{ bu.name }}
+              <span class="badge bg-primary rounded-pill">проектов: {{ bu.projects }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+    </div>
+    
+    <!-- Круговая диаграмма -->
+    <div class="col-md-6">
+        <h5>Распределение задач по направлениям</h5>
+        <div class="card p-3 shadow-sm">
+            <canvas id="myChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Подключение Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('myChart').getContext('2d');
+    
+    // Получаем данные из Django
+    const labels = [{% for item in chart_data %}'{{ item.name }}',{% endfor %}];
+    const data = [{% for item in chart_data %}{{ item.task_count }},{% endfor %}];
+
+    new Chart(ctx, {
+        type: 'doughnut', // Круговая
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: [
+                    '#0d6efd', '#198754', '#dc3545', '#ffc107', '#0dcaf0', '#6c757d'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+</script>
 {% endblock %}

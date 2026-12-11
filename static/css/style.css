@@ -1,0 +1,12 @@
+:root { --tatneft-green: #008C5A; --tatneft-dark: #212529; --tatneft-light: #f8f9fa; }
+body { background-color: var(--tatneft-light); font-family: 'Segoe UI', Tahoma, sans-serif; }
+.navbar-dark { background-color: var(--tatneft-dark) !important; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+.navbar-brand { font-weight: 700; color: #fff !important; letter-spacing: 1px; }
+.card { border: none; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: transform 0.2s; margin-bottom: 20px; }
+.card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+.btn-primary { background-color: var(--tatneft-green); border-color: var(--tatneft-green); border-radius: 8px; font-weight: 600; }
+.btn-primary:hover { background-color: #00754b; border-color: #00754b; }
+.table { background-color: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+.table thead th { background-color: var(--tatneft-dark); color: white; border: none; padding: 15px; }
+.form-control { border-radius: 8px; padding: 10px; }
+.badge { padding: 8px 12px; border-radius: 6px; }

@@ -7,6 +7,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.db.models import Sum, Count, Q
 from django.core.paginator import Paginator
+from datetime import datetime, timedelta
 from .models import Profile, BusinessUnit, Project, Task, Application, Assignment, Payment
 from .forms import RegisterForm, ProjectForm, TaskForm, ApplicationForm, ResultForm
 
@@ -45,18 +46,14 @@ def home(request):
     profile = request.user.profile
     ctx = {'profile': profile}
 
-    if profile.role == 'student' or profile.role == 'teacher':
+    if profile.role in ('student', 'teacher'):
         ctx['available_tasks'] = Task.objects.filter(status='open')[:5]
         ctx['my_applications'] = Application.objects.filter(student=request.user)
         ctx['my_assignments'] = Assignment.objects.filter(student=request.user)
     elif profile.role == 'manager':
         ctx['my_projects'] = Project.objects.filter(manager=request.user)
-        ctx['incoming'] = Application.objects.filter(
-            task__project__manager=request.user, status='pending'
-        )[:5]
-        ctx['on_review'] = Assignment.objects.filter(
-            task__project__manager=request.user, status='on_review'
-        )[:5]
+        ctx['incoming'] = Application.objects.filter(task__project__manager=request.user, status='pending')[:5]
+        ctx['on_review'] = Assignment.objects.filter(task__project__manager=request.user, status='on_review')[:5]
     elif profile.role in ('curator', 'admin'):
         ctx['projects_count'] = Project.objects.count()
         ctx['tasks_count'] = Task.objects.count()
@@ -67,23 +64,19 @@ def home(request):
     return render(request, 'core/home.html', ctx)
 
 
-# ---------- Лента задач ----------
 @login_required
 def task_list(request):
-    tasks = Task.objects.filter(status='open').select_related('project', 'project__business_unit')
+    tasks = Task.objects.filter(status='open').select_related('project', 'project__business_unit').order_by('-created_at')
     bu = request.GET.get('bu')
+    query = request.GET.get('q')
+    
     if bu:
         tasks = tasks.filter(project__business_unit_id=bu)
-    
-    # Поиск
-    query = request.GET.get('q')
     if query:
         tasks = tasks.filter(Q(title__icontains=query) | Q(description__icontains=query))
 
-    # Пагинация
     paginator = Paginator(tasks, 5)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
+    page_obj = paginator.get_page(request.GET.get('page'))
 
     return render(request, 'core/task_list.html', {
         'page_obj': page_obj,
@@ -121,7 +114,6 @@ def apply_task(request, pk):
     return render(request, 'core/apply_task.html', {'form': form, 'task': task})
 
 
-# ---------- Руководитель: проекты ----------
 @login_required
 @role_required('manager')
 def project_create(request):
@@ -163,28 +155,18 @@ def task_create(request, project_pk):
     return render(request, 'core/task_form.html', {'form': form, 'project': project})
 
 
-# ---------- Руководитель: заявки ----------
 @login_required
 @role_required('manager')
 def incoming_applications(request):
-    apps = Application.objects.filter(
-        task__project__manager=request.user
-    ).select_related('task', 'student').order_by('-applied_at')
-    
-    # Фильтр по статусу
+    apps = Application.objects.filter(task__project__manager=request.user).select_related('task', 'student').order_by('-applied_at')
     status_filter = request.GET.get('status', '')
     if status_filter:
         apps = apps.filter(status=status_filter)
 
-    # Пагинация
     paginator = Paginator(apps, 10)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
+    page_obj = paginator.get_page(request.GET.get('page'))
     
-    return render(request, 'core/incoming_applications.html', {
-        'page_obj': page_obj,
-        'status_filter': status_filter
-    })
+    return render(request, 'core/incoming_applications.html', {'page_obj': page_obj, 'status_filter': status_filter})
 
 
 @login_required
@@ -214,7 +196,6 @@ def reject_application(request, pk):
     return render(request, 'core/reject_application.html', {'application': app})
 
 
-# ---------- Студент: мои задачи ----------
 @login_required
 def my_assignments(request):
     assignments = Assignment.objects.filter(student=request.user).select_related('task')
@@ -241,14 +222,20 @@ def submit_result(request, pk):
     return render(request, 'core/submit_result.html', {'form': form, 'assignment': assignment})
 
 
-# ---------- Руководитель: приёмка ----------
 @login_required
 @role_required('manager')
 def review_assignments(request):
-    items = Assignment.objects.filter(
-        task__project__manager=request.user, status='on_review'
-    ).select_related('task', 'student')
-    return render(request, 'core/review_assignments.html', {'items': items})
+    items = Assignment.objects.filter(task__project__manager=request.user).exclude(status='in_work').select_related('task', 'student')
+    
+    # Фильтр на приемке
+    status_filter = request.GET.get('status', '')
+    if status_filter:
+        items = items.filter(status=status_filter)
+    else:
+        # По умолчанию показываем только те, что ждут проверки
+        items = items.filter(status='on_review')
+
+    return render(request, 'core/review_assignments.html', {'items': items, 'status_filter': status_filter})
 
 
 @login_required
@@ -258,14 +245,23 @@ def accept_assignment(request, pk):
     if assignment.status != 'on_review':
         messages.warning(request, 'Задача не на проверке.')
         return redirect('review_assignments')
+    
     assignment.status = 'accepted'
     assignment.save()
 
-    amount = assignment.hours * assignment.task.rate
+    # Сумма берется напрямую из задачи (фикс)
+    amount = assignment.task.payment_amount
+    
     Payment.objects.update_or_create(
         assignment=assignment,
         defaults={'amount': amount, 'status': 'accrued'},
     )
+    
+    # Обновляем баланс студента
+    profile = assignment.student.profile
+    profile.balance += amount
+    profile.save()
+
     messages.success(request, f'Задача принята. Начислено {amount} руб.')
     return redirect('review_assignments')
 
@@ -283,18 +279,32 @@ def request_revision(request, pk):
     return render(request, 'core/request_revision.html', {'assignment': assignment})
 
 
-# ---------- Мои вознаграждения ----------
 @login_required
 def my_payments(request):
     payments = Payment.objects.filter(assignment__student=request.user).select_related('assignment__task')
-    total = payments.aggregate(s=Sum('amount'))['s'] or 0
-    return render(request, 'core/my_payments.html', {'payments': payments, 'total': total})
+    total_paid = payments.filter(status='paid').aggregate(s=Sum('amount'))['s'] or 0
+    return render(request, 'core/my_payments.html', {
+        'payments': payments, 
+        'total_paid': total_paid,
+        'balance': request.user.profile.balance
+    })
 
 
-# ---------- Куратор: дашборд и отчёты ----------
 @login_required
 @role_required('curator', 'admin')
 def dashboard(request):
+    # Фильтр по датам (по умолчанию текущий месяц)
+    today = timezone.now().date()
+    start_date = request.GET.get('start_date')
+    end_date = request.GET.get('end_date')
+
+    payments = Payment.objects.all()
+    
+    if start_date:
+        payments = payments.filter(created_at__date__gte=start_date)
+    if end_date:
+        payments = payments.filter(created_at__date__lte=end_date)
+
     ctx = {
         'projects_total': Project.objects.count(),
         'projects_published': Project.objects.filter(status='published').count(),
@@ -304,9 +314,17 @@ def dashboard(request):
         'apps_total': Application.objects.count(),
         'apps_approved': Application.objects.filter(status='approved').count(),
         'assignments_accepted': Assignment.objects.filter(status='accepted').count(),
-        'accrued_total': Payment.objects.filter(status='accrued').aggregate(s=Sum('amount'))['s'] or 0,
-        'paid_total': Payment.objects.filter(status='paid').aggregate(s=Sum('amount'))['s'] or 0,
+        'accrued_total': payments.filter(status='accrued').aggregate(s=Sum('amount'))['s'] or 0,
+        'paid_total': payments.filter(status='paid').aggregate(s=Sum('amount'))['s'] or 0,
         'by_bu': BusinessUnit.objects.annotate(projects=Count('project')),
+        
+        # Данные для круговой диаграммы (по направлениям)
+        'chart_data': BusinessUnit.objects.annotate(
+            task_count=Count('project__tasks')
+        ).values('name', 'task_count'),
+        
+        'start_date': start_date,
+        'end_date': end_date
     }
     return render(request, 'core/dashboard.html', ctx)
 
@@ -318,22 +336,20 @@ def export_payments_csv(request):
     response['Content-Disposition'] = 'attachment; filename="payments.csv"'
     response.write('\ufeff')
     writer = csv.writer(response, delimiter=';')
-    writer.writerow(['Студент', 'Задача', 'Проект', 'Часы', 'Ставка', 'Сумма', 'Статус'])
+    writer.writerow(['Студент', 'Карта', 'Задача', 'Проект', 'Сумма', 'Статус'])
     for p in Payment.objects.select_related('assignment__student', 'assignment__task__project'):
         a = p.assignment
         writer.writerow([
             a.student.get_full_name() or a.student.username,
+            a.student.profile.card_number,
             a.task.title,
             a.task.project.title,
-            a.hours,
-            a.task.rate,
             p.amount,
             p.get_status_display(),
         ])
     return response
 
 
-# ---------- Финансы ----------
 @login_required
 @role_required('finance', 'admin')
 def finance_accruals(request):
@@ -345,8 +361,17 @@ def finance_accruals(request):
 @role_required('finance', 'admin')
 def mark_paid(request, pk):
     payment = get_object_or_404(Payment, pk=pk)
-    payment.status = 'paid'
-    payment.paid_at = timezone.now()
-    payment.save()
-    messages.success(request, 'Отмечено как выплачено.')
+    
+    if payment.status != 'paid':
+        payment.status = 'paid'
+        payment.paid_at = timezone.now()
+        payment.save()
+        
+        # Уменьшаем баланс студента, так как деньги ушли на карту
+        profile = payment.assignment.student.profile
+        profile.balance -= payment.amount
+        profile.save()
+        
+        messages.success(request, 'Выплата проведена. Баланс студента обновлен.')
+        
     return redirect('finance_accruals')

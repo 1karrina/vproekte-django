@@ -7,7 +7,7 @@ DEBUG = True
 ALLOWED_HOSTS = ['*']
 
 INSTALLED_APPS = [
-    'jazzmin',
+    'jazzmin',  # Должно быть строго перед django.contrib.admin
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -64,8 +64,15 @@ TIME_ZONE = 'Europe/Moscow'
 USE_I18N = True
 USE_TZ = True
 
+# --- НАСТРОЙКИ СТАТИКИ (объединенные) ---
 STATIC_URL = 'static/'
+
+# Папка для ваших личных стилей (создали на шаге 1)
 STATICFILES_DIRS = [BASE_DIR / 'static']
+
+# Папка, куда собирается статика для сервера (PythonAnywhere)
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+# ----------------------------------------
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -75,4 +82,3 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/login/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
