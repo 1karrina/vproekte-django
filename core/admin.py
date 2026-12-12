@@ -46,3 +46,7 @@ class PaymentAdmin(admin.ModelAdmin):
 @admin.register(PortfolioItem)
 class PortfolioItemAdmin(admin.ModelAdmin):
     list_display = ('title', 'student', 'created_at')
+from .models import Review
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ('assignment', 'rating', 'created_at')

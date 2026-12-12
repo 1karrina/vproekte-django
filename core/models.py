@@ -133,3 +133,8 @@ class PortfolioItem(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.student.username})"
+class Review(models.Model):
+    assignment = models.OneToOneField(Assignment, on_delete=models.CASCADE, related_name='review')
+    rating = models.PositiveIntegerField(default=5, verbose_name="Оценка (1-5)")
+    comment = models.TextField(blank=True, verbose_name="Отзыв руководителя")
+    created_at = models.DateTimeField(auto_now_add=True)

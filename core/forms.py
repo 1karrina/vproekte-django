@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
-from .models import Project, Task, Application, Assignment, PortfolioItem
+from .models import Project, Task, Application, Assignment, PortfolioItem, Profile
 
 
 class RegisterForm(UserCreationForm):
@@ -69,3 +69,31 @@ class PortfolioForm(forms.ModelForm):
     class Meta:
         model = PortfolioItem
         fields = ('title', 'description', 'file')
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ('first_name', 'last_name', 'email', 'university', 'card_number', 'competencies')
+        # Мы берем поля из модели User и Profile. Чтобы не было ошибки, сделаем это вручную.
+    
+    # Переопределяем поля, которые относятся к User
+    first_name = forms.CharField(label='Имя', max_length=100, required=False)
+    last_name = forms.CharField(label='Фамилия', max_length=100, required=False)
+    email = forms.EmailField(label='Email', required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.user:
+            self.fields['first_name'].initial = self.instance.user.first_name
+            self.fields['last_name'].initial = self.instance.user.last_name
+            self.fields['email'].initial = self.instance.user.email
+
+    def save(self, commit=True):
+        profile = super().save(commit=False)
+        if commit:
+            user = profile.user
+            user.first_name = self.cleaned_data['first_name']
+            user.last_name = self.cleaned_data['last_name']
+            user.email = self.cleaned_data['email']
+            user.save()
+            profile.save()
+        return profile

@@ -24,6 +24,8 @@ urlpatterns = [
     path('my/assignments/<int:pk>/submit/', views.submit_result, name='submit_result'),
     path('my/payments/', views.my_payments, name='my_payments'),
     path('my/portfolio/', views.my_portfolio, name='my_portfolio'),
+    path('my/profile/', views.edit_profile, name='edit_profile'),
+    path('rating/', views.student_rating, name='student_rating'),
 
     path('manager/reviews/', views.review_assignments, name='review_assignments'),
     path('manager/reviews/<int:pk>/accept/', views.accept_assignment, name='accept_assignment'),
@@ -31,6 +33,7 @@ urlpatterns = [
 
     path('dashboard/', views.dashboard, name='dashboard'),
     path('dashboard/export/', views.export_payments_csv, name='export_payments_csv'),
+    path('dashboard/export-excel/', views.export_excel, name='export_excel'),
 
     path('finance/accruals/', views.finance_accruals, name='finance_accruals'),
     path('finance/accruals/<int:pk>/pay/', views.mark_paid, name='mark_paid'),

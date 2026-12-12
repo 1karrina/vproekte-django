@@ -1,18 +1,18 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3>Дашборд программы</h3>
-    <a href="{% url 'export_payments_csv' %}" class="btn btn-outline-primary">Экспорт начислений (CSV)</a>
+<div class="d-flex justify-content-between align-items-center mb-4 mt-2">
+    <h3 class="fw-bold">Дашборд программы</h3>
+    <div><a href="{% url 'export_payments_csv' %}" class="btn btn-outline-secondary shadow-sm me-2">CSV</a><a href="{% url 'export_excel' %}" class="btn btn-success shadow-sm">Скачать Excel</a></div>
 </div>
 
 <!-- Фильтр по датам -->
-<form method="get" class="row g-2 mb-4 bg-light p-3 rounded border align-items-end">
+<form method="get" class="row g-2 mb-4 bg-white p-3 rounded shadow-sm align-items-end">
     <div class="col-auto">
-        <label class="form-label small mb-0">С даты:</label>
+        <label class="form-label small mb-0 fw-bold">С даты:</label>
         <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date|default:'' }}">
     </div>
     <div class="col-auto">
-        <label class="form-label small mb-0">По дату:</label>
+        <label class="form-label small mb-0 fw-bold">По дату:</label>
         <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date|default:'' }}">
     </div>
     <div class="col-auto">
@@ -21,42 +21,113 @@
     </div>
 </form>
 
-<div class="row g-3 mb-4">
-  <div class="col-md-3"><div class="card p-3 shadow-sm border-0 bg-primary text-white">Проектов: <h4>{{ projects_total }}</h4><small>(опубл. {{ projects_published }})</small></div></div>
-  <div class="col-md-3"><div class="card p-3 shadow-sm border-0 bg-info text-dark">Задач: <h4>{{ tasks_total }}</h4><small>(открыто {{ tasks_open }})</small></div></div>
-  <div class="col-md-3"><div class="card p-3 shadow-sm border-0 bg-success text-white">Начислено: <h4>{{ accrued_total }} ₽</h4></div></div>
-  <div class="col-md-3"><div class="card p-3 shadow-sm border-0 bg-dark text-white">Выплачено: <h4>{{ paid_total }} ₽</h4></div></div>
+<!-- Карточки статистики -->
+<div class="row g-4 mb-4">
+  <!-- Проекты -->
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm h-100 p-3" style="border-left: 5px solid #0d6efd !important;">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <p class="text-muted mb-1 small fw-bold text-uppercase">Проекты</p>
+          <h3 class="mb-0 fw-bold">{{ projects_total }}</h3>
+        </div>
+        <div class="bg-primary bg-opacity-10 p-3 rounded-circle text-primary">
+          <i class="bi bi-folder fs-3">📁</i>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Задачи -->
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm h-100 p-3" style="border-left: 5px solid #0dcaf0 !important;">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <p class="text-muted mb-1 small fw-bold text-uppercase">Задачи</p>
+          <h3 class="mb-0 fw-bold">{{ tasks_total }}</h3>
+        </div>
+        <div class="bg-info bg-opacity-10 p-3 rounded-circle text-info">
+          <i class="bi bi-list-task fs-3">📋</i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Начислено -->
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm h-100 p-3" style="border-left: 5px solid #ffc107 !important;">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <p class="text-muted mb-1 small fw-bold text-uppercase">Начислено</p>
+          <h3 class="mb-0 fw-bold text-warning">{{ accrued_total }} ₽</h3>
+        </div>
+        <div class="bg-warning bg-opacity-10 p-3 rounded-circle text-warning">
+          <i class="bi bi-wallet2 fs-3">💰</i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Выплачено -->
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm h-100 p-3" style="border-left: 5px solid #198754 !important;">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <p class="text-muted mb-1 small fw-bold text-uppercase">Выплачено</p>
+          <h3 class="mb-0 fw-bold text-success">{{ paid_total }} ₽</h3>
+        </div>
+        <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success">
+          <i class="bi bi-credit-card fs-3">💳</i>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="row">
-    <!-- Таблица по направлениям -->
-    <div class="col-md-6">
-        <h5>По бизнес-направлениям</h5>
-        <ul class="list-group shadow-sm">
-          {% for bu in by_bu %}
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-              {{ bu.name }}
-              <span class="badge bg-primary rounded-pill">проектов: {{ bu.projects }}</span>
-            </li>
-          {% endfor %}
-        </ul>
+    <!-- График -->
+    <div class="col-md-7 mb-4">
+        <div class="card shadow-sm border-0 h-100 p-4">
+            <h5 class="fw-bold mb-4">Задачи по направлениям</h5>
+            <div style="position: relative; height:300px; width:100%">
+                <canvas id="myChart"></canvas>
+            </div>
+        </div>
     </div>
     
-    <!-- Круговая диаграмма -->
-    <div class="col-md-6">
-        <h5>Распределение задач по направлениям</h5>
-        <div class="card p-3 shadow-sm">
-            <canvas id="myChart"></canvas>
+    <!-- Последние начисления -->
+    <div class="col-md-5 mb-4">
+        <div class="card shadow-sm border-0 h-100 p-4">
+            <h5 class="fw-bold mb-4">Последние начисления</h5>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Студент</th>
+                            <th>Сумма</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in recent_payments %}
+                        <tr>
+                            <td>{{ p.assignment.student.get_full_name|default:p.assignment.student.username }}</td>
+                            <td class="fw-bold text-success">{{ p.amount }} ₽</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-center text-muted">Нет начислений</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- Подключение Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     const ctx = document.getElementById('myChart').getContext('2d');
     
-    // Получаем данные из Django
+    // Данные из Django
     const labels = [{% for item in chart_data %}'{{ item.name }}',{% endfor %}];
     const data = [{% for item in chart_data %}{{ item.task_count }},{% endfor %}];
 
@@ -69,14 +140,17 @@
                 backgroundColor: [
                     '#0d6efd', '#198754', '#dc3545', '#ffc107', '#0dcaf0', '#6c757d'
                 ],
-                borderWidth: 1
+                borderWidth: 2,
+                hoverOffset: 4
             }]
         },
         options: {
             responsive: true,
+            maintainAspectRatio: false,
             plugins: {
-                legend: { position: 'bottom' }
-            }
+                legend: { position: 'bottom', labels: { padding: 20, font: {size: 12} } }
+            },
+            cutout: '65%' // Делает кольцо тоньше (как в современных дашбордах)
         }
     });
 </script>

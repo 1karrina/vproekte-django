@@ -1,40 +1,103 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3>Вознаграждения</h3>
+<div class="d-flex justify-content-between align-items-center mb-3 mt-2">
+    <h3 class="fw-bold">Вознаграждения</h3>
 </div>
 
+<!-- Карточки с балансом -->
 <div class="row mb-4">
     <div class="col-md-6">
-        <div class="card p-4 shadow-sm border-start border-4 border-warning">
-            <h5 class="text-muted">Текущий баланс (ожидает выплаты)</h5>
-            <h2 class="text-warning">{{ balance }} ₽</h2>
+        <div class="card p-4 shadow-sm border-0 border-start border-4 border-warning">
+            <h5 class="text-muted small fw-bold text-uppercase">Текущий баланс (ожидает выплаты)</h5>
+            <h2 class="text-warning mb-0 fw-bold">{{ balance }} ₽</h2>
         </div>
     </div>
     <div class="col-md-6">
-        <div class="card p-4 shadow-sm border-start border-4 border-success">
-            <h5 class="text-muted">Всего выплачено на карту</h5>
-            <h2 class="text-success">{{ total_paid }} ₽</h2>
+        <div class="card p-4 shadow-sm border-0 border-start border-4 border-success">
+            <h5 class="text-muted small fw-bold text-uppercase">Всего выплачено на карту</h5>
+            <h2 class="text-success mb-0 fw-bold">{{ total_paid }} ₽</h2>
         </div>
     </div>
 </div>
 
-<table class="table table-striped table-hover shadow-sm">
-  <thead>
-    <tr><th>Задача</th><th>Сумма (фикс)</th><th>Статус</th><th>Дата начисления</th></tr>
-  </thead>
-  <tbody>
-  {% for p in payments %}
-    <tr>
-      <td>{{ p.assignment.task.title }}</td>
-      <td>{{ p.amount }} ₽</td>
-      <td>
-        {% if p.status == 'accrued' %}<span class="badge bg-warning text-dark">В обработке</span>
-        {% else %}<span class="badge bg-success">Выплачено</span>{% endif %}
-      </td>
-      <td>{{ p.created_at|date:"d.m.Y" }}</td>
-    </tr>
-  {% empty %}<tr><td colspan="4" class="text-center">Начислений нет.</td></tr>{% endfor %}
-  </tbody>
-</table>
+<!-- График доходов -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm border-0 p-4">
+            <h5 class="fw-bold mb-4">График доходов</h5>
+            <div style="height: 250px; width: 100%;">
+                <canvas id="incomeChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Таблица начислений -->
+<div class="card shadow-sm border-0 p-0">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-dark">
+        <tr>
+          <th>Задача</th>
+          <th>Сумма (фикс)</th>
+          <th>Статус</th>
+          <th>Дата начисления</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for p in payments %}
+        <tr>
+          <td class="fw-bold text-success">{{ p.assignment.task.title }}</td>
+          <td>{{ p.amount }} ₽</td>
+          <td>
+            {% if p.status == 'accrued' %}<span class="badge bg-warning text-dark">В обработке</span>
+            {% else %}<span class="badge bg-success">Выплачено</span>{% endif %}
+          </td>
+          <td>{{ p.created_at|date:"d.m.Y" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="text-center py-4 text-muted">Начислений нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+</div>
+
+<!-- Подключение Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('incomeChart').getContext('2d');
+    
+    // Данные для графика (даты и суммы)
+    const labels = [{% for p in payments %}'{{ p.created_at|date:"d.m" }}',{% endfor %}];
+    const data = [{% for p in payments %}{{ p.amount }},{% endfor %}];
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Сумма (₽)',
+                data: data,
+                backgroundColor: '#008C5A', // Фирменный зеленый
+                borderRadius: 6,
+                barThickness: 40
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { borderDash: [5, 5] }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+</script>
 {% endblock %}

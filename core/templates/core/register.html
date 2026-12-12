@@ -1,14 +1,104 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<div class="row justify-content-center mt-4">
-  <div class="col-md-6">
-    <div class="card p-5">
-      <h3 class="text-center mb-4 fw-bold">Создать аккаунт</h3>
+<style>
+  /* Убираем желтый фон от автозаполнения браузера */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover, 
+  input:-webkit-autofill:focus, 
+  input:-webkit-autofill:active{
+      -webkit-box-shadow: 0 0 0 30px white inset !important;
+      -webkit-text-fill-color: #212529 !important;
+  }
+  .register-card {
+      border-radius: 16px;
+      border: 1px solid #e9ecef;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+      background: #ffffff;
+  }
+  .form-label {
+      font-size: 0.9rem;
+      color: #495057;
+      font-weight: 600;
+      margin-bottom: 8px;
+  }
+  .form-control, .form-select {
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: 1px solid #ced4da;
+      font-size: 1rem;
+      background-color: #fff;
+  }
+  .form-control:focus, .form-select:focus {
+      border-color: #008C5A;
+      box-shadow: 0 0 0 0.2rem rgba(0,140,90,0.15);
+  }
+  .btn-register {
+      background-color: #008C5A;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      transition: 0.2s;
+  }
+  .btn-register:hover {
+      background-color: #00754b;
+      transform: translateY(-1px);
+  }
+  .helptext {
+      font-size: 0.8rem;
+      color: #6c757d;
+      margin-top: 5px;
+      display: block;
+  }
+  .helptext ul {
+      padding-left: 20px;
+      margin-bottom: 0;
+  }
+</style>
+
+<div class="row justify-content-center mt-4 mb-5">
+  <div class="col-md-8 col-lg-6">
+    <div class="register-card p-4 p-md-5">
+      <h3 class="text-center mb-4 fw-bold" style="color: #212529;">Создать аккаунт</h3>
+      
       <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
-        <button class="btn btn-primary w-100 mt-4">Зарегистрироваться</button>
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label">{{ field.label }}</label>
+            
+            {% if field.name == 'role' %}
+                <select name="{{ field.name }}" class="form-select" id="{{ field.id_for_label }}">
+                    {% for value, text in field.field.choices %}
+                        <option value="{{ value }}">{{ text }}</option>
+                    {% endfor %}
+                </select>
+            {% else %}
+                <input type="{{ field.field.widget.input_type|default:'text' }}" 
+                       name="{{ field.name }}" 
+                       class="form-control" 
+                       id="{{ field.id_for_label }}"
+                       {% if field.field.required %}required{% endif %}>
+            {% endif %}
+
+            {% if field.help_text %}
+              <div class="helptext">{{ field.help_text|safe }}</div>
+            {% endif %}
+            {% if field.errors %}
+              <div class="text-danger small mt-1">{{ field.errors }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+        
+        <button type="submit" class="btn btn-register w-100 text-white shadow-sm mt-4">Зарегистрироваться</button>
       </form>
+      
+      <div class="text-center mt-4">
+        <a href="{% url 'login' %}" class="text-success text-decoration-none fw-bold" style="font-size: 0.95rem;">
+          Уже есть аккаунт? Войти
+        </a>
+      </div>
     </div>
   </div>
 </div>

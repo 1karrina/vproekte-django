@@ -1,16 +1,75 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<div class="row justify-content-center mt-5">
-  <div class="col-md-5">
-    <div class="card p-5">
-      <h3 class="text-center mb-4 fw-bold">Вход в систему</h3>
+<style>
+  /* Убираем желтый фон от автозаполнения браузера */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover, 
+  input:-webkit-autofill:focus, 
+  input:-webkit-autofill:active{
+      -webkit-box-shadow: 0 0 0 30px white inset !important;
+      -webkit-text-fill-color: #212529 !important;
+  }
+  .login-card {
+      border-radius: 16px;
+      border: 1px solid #e9ecef;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+      background: #ffffff;
+  }
+  .form-label {
+      font-size: 0.9rem;
+      color: #495057;
+      font-weight: 600;
+      margin-bottom: 8px;
+  }
+  .form-control {
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: 1px solid #ced4da;
+      font-size: 1rem;
+  }
+  .form-control:focus {
+      border-color: #008C5A;
+      box-shadow: 0 0 0 0.2rem rgba(0,140,90,0.15);
+  }
+  .btn-login {
+      background-color: #008C5A;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      transition: 0.2s;
+  }
+  .btn-login:hover {
+      background-color: #00754b;
+      transform: translateY(-1px);
+  }
+</style>
+
+<div class="row justify-content-center align-items-center" style="min-height: 70vh;">
+  <div class="col-md-5 col-lg-4">
+    <div class="login-card p-4 p-md-5">
+      <h3 class="text-center mb-4 fw-bold" style="color: #212529;">Вход в систему</h3>
+      
       <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
-        <button class="btn btn-primary w-100 mt-3">Войти</button>
+        <div class="mb-3">
+            <label class="form-label">Имя пользователя</label>
+            <input type="text" name="username" class="form-control" required>
+        </div>
+        
+        <div class="mb-4">
+            <label class="form-label">Пароль</label>
+            <input type="password" name="password" class="form-control" required>
+        </div>
+        
+        <button type="submit" class="btn btn-login w-100 text-white shadow-sm">Войти</button>
       </form>
-      <div class="text-center mt-3">
-        <a href="{% url 'register' %}" class="text-success text-decoration-none">Нет аккаунта? Зарегистрироваться</a>
+      
+      <div class="text-center mt-4">
+        <a href="{% url 'register' %}" class="text-success text-decoration-none fw-bold" style="font-size: 0.9rem;">
+          Нет аккаунта? Зарегистрироваться
+        </a>
       </div>
     </div>
   </div>

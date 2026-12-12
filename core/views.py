@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.db.models import Sum, Count, Q
 from django.core.paginator import Paginator
 from .models import Profile, BusinessUnit, Project, Task, Application, Assignment, Payment, PortfolioItem
-from .forms import RegisterForm, ProjectForm, TaskForm, ApplicationForm, ResultForm, PortfolioForm
+from .forms import RegisterForm, ProjectForm, TaskForm, ApplicationForm, ResultForm, PortfolioForm, ProfileForm
 
 
 def role_required(*roles):
@@ -178,6 +178,7 @@ def approve_application(request, pk):
     app.status = 'approved'
     app.save()
     Assignment.objects.create(task=app.task, student=app.student)
+    send_status_email(app.student, 'Заявка одобрена', f'Ваша заявка на задачу {app.task.title} одобрена!')
     messages.success(request, f'Заявка от {app.student.username} одобрена.')
     return redirect('incoming_applications')
 
@@ -242,6 +243,10 @@ def accept_assignment(request, pk):
         return redirect('review_assignments')
     
     assignment.status = 'accepted'
+    rating = request.POST.get('rating')
+    comment = request.POST.get('comment')
+    if rating:
+        Review.objects.create(assignment=assignment, rating=rating, comment=comment)
     assignment.save()
 
     amount = assignment.task.payment_amount
@@ -255,6 +260,7 @@ def accept_assignment(request, pk):
     profile.balance += amount
     profile.save()
 
+    send_status_email(assignment.student, 'Работа принята', f'Ваша работа по задаче {assignment.task.title} принята. Начислено {amount} руб.')
     messages.success(request, f'Задача принята. Начислено {amount} руб.')
     return redirect('review_assignments')
 
@@ -326,6 +332,7 @@ def dashboard(request):
         'paid_total': payments.filter(status='paid').aggregate(s=Sum('amount'))['s'] or 0,
         'by_bu': BusinessUnit.objects.annotate(projects=Count('project')),
         'chart_data': BusinessUnit.objects.annotate(task_count=Count('project__tasks')).values('name', 'task_count'),
+        'recent_payments': Payment.objects.select_related('assignment__student').order_by('-created_at')[:5],
         'start_date': start_date,
         'end_date': end_date
     }
@@ -373,3 +380,71 @@ def mark_paid(request, pk):
         profile.save()
         messages.success(request, 'Выплата проведена. Баланс студента обновлен.')
     return redirect('finance_accruals')
+@login_required
+def edit_profile(request):
+    profile = request.user.profile
+    if request.method == 'POST':
+        form = ProfileForm(request.POST, instance=profile)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Данные профиля успешно обновлены!')
+            return redirect('edit_profile')
+    else:
+        form = ProfileForm(instance=profile)
+    return render(request, 'core/edit_profile.html', {'form': form})
+
+from django.core.mail import send_mail
+from django.conf import settings
+
+def send_status_email(user, subject, message):
+    # Временная функция для имитации отправки (в консоль)
+    print(f"\n=== EMAIL ДЛЯ {user.email} ===\nТема: {subject}\n{message}\n=====================\n")
+
+@login_required
+@role_required('curator', 'admin', 'finance')
+def export_excel(request):
+    import openpyxl
+    from django.http import HttpResponse
+    from openpyxl.styles import Font, PatternFill
+    
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Начисления"
+    
+    # Заголовки
+    headers = ['Студент', 'Карта', 'Задача', 'Проект', 'Сумма', 'Статус']
+    ws.append(headers)
+    
+    # Стили для заголовков
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(start_color="212529", end_color="212529", fill_type="solid")
+        
+    for p in Payment.objects.select_related('assignment__student', 'assignment__task__project'):
+        a = p.assignment
+        ws.append([
+            a.student.get_full_name() or a.student.username,
+            a.student.profile.card_number,
+            a.task.title,
+            a.task.project.title,
+            float(p.amount),
+            p.get_status_display(),
+        ])
+        
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = 'attachment; filename="payments.xlsx"'
+    wb.save(response)
+    return response
+
+from django.db.models import Avg, Count
+from .models import Review
+
+@login_required
+def student_rating(request):
+    # Получаем всех студентов, считаем средний балл и кол-во отзывов
+    students = Profile.objects.filter(role='student').annotate(
+        avg_rating=Avg('user__assignments__review__rating'),
+        reviews_count=Count('user__assignments__review')
+    ).order_by('-avg_rating', '-reviews_count')
+
+    return render(request, 'core/student_rating.html', {'students': students})
