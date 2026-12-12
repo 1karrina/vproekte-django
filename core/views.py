@@ -7,9 +7,8 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.db.models import Sum, Count, Q
 from django.core.paginator import Paginator
-from datetime import datetime, timedelta
-from .models import Profile, BusinessUnit, Project, Task, Application, Assignment, Payment
-from .forms import RegisterForm, ProjectForm, TaskForm, ApplicationForm, ResultForm
+from .models import Profile, BusinessUnit, Project, Task, Application, Assignment, Payment, PortfolioItem
+from .forms import RegisterForm, ProjectForm, TaskForm, ApplicationForm, ResultForm, PortfolioForm
 
 
 def role_required(*roles):
@@ -226,15 +225,11 @@ def submit_result(request, pk):
 @role_required('manager')
 def review_assignments(request):
     items = Assignment.objects.filter(task__project__manager=request.user).exclude(status='in_work').select_related('task', 'student')
-    
-    # Фильтр на приемке
     status_filter = request.GET.get('status', '')
     if status_filter:
         items = items.filter(status=status_filter)
     else:
-        # По умолчанию показываем только те, что ждут проверки
         items = items.filter(status='on_review')
-
     return render(request, 'core/review_assignments.html', {'items': items, 'status_filter': status_filter})
 
 
@@ -249,7 +244,6 @@ def accept_assignment(request, pk):
     assignment.status = 'accepted'
     assignment.save()
 
-    # Сумма берется напрямую из задачи (фикс)
     amount = assignment.task.payment_amount
     
     Payment.objects.update_or_create(
@@ -257,7 +251,6 @@ def accept_assignment(request, pk):
         defaults={'amount': amount, 'status': 'accrued'},
     )
     
-    # Обновляем баланс студента
     profile = assignment.student.profile
     profile.balance += amount
     profile.save()
@@ -291,9 +284,24 @@ def my_payments(request):
 
 
 @login_required
+def my_portfolio(request):
+    items = PortfolioItem.objects.filter(student=request.user).order_by('-created_at')
+    if request.method == 'POST':
+        form = PortfolioForm(request.POST, request.FILES)
+        if form.is_valid():
+            item = form.save(commit=False)
+            item.student = request.user
+            item.save()
+            messages.success(request, 'Работа добавлена в портфолио!')
+            return redirect('my_portfolio')
+    else:
+        form = PortfolioForm()
+    return render(request, 'core/my_portfolio.html', {'items': items, 'form': form})
+
+
+@login_required
 @role_required('curator', 'admin')
 def dashboard(request):
-    # Фильтр по датам (по умолчанию текущий месяц)
     today = timezone.now().date()
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
@@ -317,12 +325,7 @@ def dashboard(request):
         'accrued_total': payments.filter(status='accrued').aggregate(s=Sum('amount'))['s'] or 0,
         'paid_total': payments.filter(status='paid').aggregate(s=Sum('amount'))['s'] or 0,
         'by_bu': BusinessUnit.objects.annotate(projects=Count('project')),
-        
-        # Данные для круговой диаграммы (по направлениям)
-        'chart_data': BusinessUnit.objects.annotate(
-            task_count=Count('project__tasks')
-        ).values('name', 'task_count'),
-        
+        'chart_data': BusinessUnit.objects.annotate(task_count=Count('project__tasks')).values('name', 'task_count'),
         'start_date': start_date,
         'end_date': end_date
     }
@@ -361,17 +364,12 @@ def finance_accruals(request):
 @role_required('finance', 'admin')
 def mark_paid(request, pk):
     payment = get_object_or_404(Payment, pk=pk)
-    
     if payment.status != 'paid':
         payment.status = 'paid'
         payment.paid_at = timezone.now()
         payment.save()
-        
-        # Уменьшаем баланс студента, так как деньги ушли на карту
         profile = payment.assignment.student.profile
         profile.balance -= payment.amount
         profile.save()
-        
         messages.success(request, 'Выплата проведена. Баланс студента обновлен.')
-        
     return redirect('finance_accruals')

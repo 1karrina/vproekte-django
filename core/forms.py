@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
-from .models import Project, Task, Application, Assignment
+from .models import Project, Task, Application, Assignment, PortfolioItem
 
 
 class RegisterForm(UserCreationForm):
@@ -63,3 +63,9 @@ class ResultForm(forms.ModelForm):
     class Meta:
         model = Assignment
         fields = ('result_file', 'result_url')
+
+
+class PortfolioForm(forms.ModelForm):
+    class Meta:
+        model = PortfolioItem
+        fields = ('title', 'description', 'file')

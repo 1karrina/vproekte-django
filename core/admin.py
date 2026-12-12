@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Profile, BusinessUnit, Project, Task, Application, Assignment, Payment
+from .models import Profile, BusinessUnit, Project, Task, Application, Assignment, Payment, PortfolioItem
 
 
 @admin.register(Profile)
@@ -21,7 +21,6 @@ class ProjectAdmin(admin.ModelAdmin):
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
-    # Изменили rate на payment_amount
     list_display = ('title', 'project', 'payment_amount', 'deadline', 'status')
     list_filter = ('status', 'project__business_unit')
 
@@ -34,7 +33,6 @@ class ApplicationAdmin(admin.ModelAdmin):
 
 @admin.register(Assignment)
 class AssignmentAdmin(admin.ModelAdmin):
-    # Убрали hours
     list_display = ('task', 'student', 'status')
     list_filter = ('status',)
 
@@ -43,3 +41,8 @@ class AssignmentAdmin(admin.ModelAdmin):
 class PaymentAdmin(admin.ModelAdmin):
     list_display = ('assignment', 'amount', 'status', 'created_at')
     list_filter = ('status',)
+
+
+@admin.register(PortfolioItem)
+class PortfolioItemAdmin(admin.ModelAdmin):
+    list_display = ('title', 'student', 'created_at')

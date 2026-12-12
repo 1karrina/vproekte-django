@@ -23,6 +23,7 @@ urlpatterns = [
     path('my/assignments/', views.my_assignments, name='my_assignments'),
     path('my/assignments/<int:pk>/submit/', views.submit_result, name='submit_result'),
     path('my/payments/', views.my_payments, name='my_payments'),
+    path('my/portfolio/', views.my_portfolio, name='my_portfolio'),
 
     path('manager/reviews/', views.review_assignments, name='review_assignments'),
     path('manager/reviews/<int:pk>/accept/', views.accept_assignment, name='accept_assignment'),
