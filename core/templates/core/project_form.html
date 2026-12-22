@@ -1,8 +1,95 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<h3>Новый проект</h3>
-<form method="post" class="col-md-8">
-  {% csrf_token %}{{ form.as_p }}
-  <button class="btn btn-primary">Создать</button>
-</form>
+<style>
+  .form-card {
+      border-radius: 16px;
+      border: 1px solid #e9ecef;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+      background: #ffffff;
+  }
+  .form-label {
+      font-size: 0.9rem;
+      color: #495057;
+      font-weight: 600;
+      margin-bottom: 8px;
+  }
+  .form-control, .form-select {
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: 1px solid #ced4da;
+      font-size: 1rem;
+  }
+  .form-control:focus, .form-select:focus {
+      border-color: #008C5A;
+      box-shadow: 0 0 0 0.2rem rgba(0,140,90,0.15);
+  }
+  .btn-create {
+      background-color: #008C5A;
+      border: none;
+      padding: 12px 25px;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      transition: 0.2s;
+  }
+  .btn-create:hover {
+      background-color: #00754b;
+      transform: translateY(-1px);
+  }
+  .helptext {
+      font-size: 0.8rem;
+      color: #6c757d;
+      margin-top: 5px;
+      display: block;
+  }
+</style>
+
+<div class="row justify-content-center mt-4 mb-5">
+  <div class="col-md-8 col-lg-6">
+    <div class="form-card p-4 p-md-5">
+      <h3 class="text-center mb-4 fw-bold" style="color: #212529;">Новый проект</h3>
+      
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label">{{ field.label }}</label>
+            
+            {% if field.name == 'business_unit' %}
+                <select name="{{ field.name }}" class="form-select" id="{{ field.id_for_label }}">
+                    <option value="">--- Выберите вариант ---</option>
+                    {% for value, text in field.field.choices %}
+                        {% if value != '' %}
+                            <option value="{{ value }}">{{ text }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            {% elif field.name == 'description' %}
+                <textarea name="{{ field.name }}" class="form-control" rows="5" id="{{ field.id_for_label }}">{{ field.value|default:'' }}</textarea>
+            {% else %}
+                <input type="{{ field.field.widget.input_type|default:'text' }}" 
+                       name="{{ field.name }}" 
+                       class="form-control" 
+                       id="{{ field.id_for_label }}"
+                       value="{{ field.value|default:'' }}"
+                       {% if field.field.required %}required{% endif %}>
+            {% endif %}
+
+            {% if field.help_text %}
+              <div class="helptext">{{ field.help_text|safe }}</div>
+            {% endif %}
+            {% if field.errors %}
+              <div class="text-danger small mt-1">{{ field.errors }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+        
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-create text-white shadow-sm flex-grow-1">Создать проект</button>
+            <a href="javascript:history.back()" class="btn btn-outline-secondary" style="border-radius: 10px; padding: 12px 25px;">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 {% endblock %}

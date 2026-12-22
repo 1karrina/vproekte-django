@@ -1,3 +1,5 @@
+from django.utils import timezone
+from django.core.exceptions import ValidationError
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
@@ -48,8 +50,14 @@ class TaskForm(forms.ModelForm):
         model = Task
         fields = ('title', 'description', 'requirements', 'payment_amount', 'deadline')
         widgets = {
-            'deadline': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'deadline': forms.DateInput(attrs={'type': 'date', 'class': 'form-control', 'min': timezone.now().date().isoformat()}),
         }
+
+    def clean_deadline(self):
+        deadline = self.cleaned_data.get('deadline')
+        if deadline and deadline < timezone.now().date():
+            raise ValidationError('Дедлайн не может быть в прошлом. Выберите будущую дату.')
+        return deadline
 
 
 class ApplicationForm(forms.ModelForm):
