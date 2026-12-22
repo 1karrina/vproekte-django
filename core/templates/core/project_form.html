@@ -2,52 +2,84 @@
 {% block content %}
 <style>
   .form-card {
-      border-radius: 16px;
-      border: 1px solid #e9ecef;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+      border-radius: 20px;
+      border: none;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.08);
       background: #ffffff;
+      padding: 40px;
+  }
+  .form-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #212529;
+      text-align: center;
+      margin-bottom: 30px;
   }
   .form-label {
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       color: #495057;
       font-weight: 600;
       margin-bottom: 8px;
+      display: block;
   }
   .form-control, .form-select {
-      padding: 12px 15px;
-      border-radius: 10px;
-      border: 1px solid #ced4da;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1.5px solid #dee2e6;
       font-size: 1rem;
+      background-color: #f8f9fa;
+      transition: all 0.2s;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
   }
   .form-control:focus, .form-select:focus {
       border-color: #008C5A;
-      box-shadow: 0 0 0 0.2rem rgba(0,140,90,0.15);
+      background-color: #ffffff;
+      box-shadow: 0 0 0 0.25rem rgba(0,140,90,0.15);
+      outline: none;
+  }
+  .form-control::placeholder {
+      color: #adb5bd;
   }
   .btn-create {
       background-color: #008C5A;
       border: none;
-      padding: 12px 25px;
-      border-radius: 10px;
+      padding: 14px 25px;
+      border-radius: 12px;
       font-size: 1.05rem;
       font-weight: 600;
-      transition: 0.2s;
+      transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(0,140,90,0.3);
   }
   .btn-create:hover {
       background-color: #00754b;
-      transform: translateY(-1px);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,140,90,0.4);
+  }
+  .btn-cancel {
+      border: 1.5px solid #dee2e6;
+      padding: 14px 25px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: #6c757d;
+      transition: all 0.2s;
+  }
+  .btn-cancel:hover {
+      background-color: #f8f9fa;
+      border-color: #adb5bd;
   }
   .helptext {
       font-size: 0.8rem;
       color: #6c757d;
-      margin-top: 5px;
+      margin-top: 6px;
       display: block;
   }
 </style>
 
 <div class="row justify-content-center mt-4 mb-5">
   <div class="col-md-8 col-lg-6">
-    <div class="form-card p-4 p-md-5">
-      <h3 class="text-center mb-4 fw-bold" style="color: #212529;">Новый проект</h3>
+    <div class="form-card">
+      <h3 class="form-title">Новый проект</h3>
       
       <form method="post">
         {% csrf_token %}
@@ -57,7 +89,7 @@
             
             {% if field.name == 'business_unit' %}
                 <select name="{{ field.name }}" class="form-select" id="{{ field.id_for_label }}">
-                    <option value="">--- Выберите вариант ---</option>
+                    <option value="">— Выберите направление —</option>
                     {% for value, text in field.field.choices %}
                         {% if value != '' %}
                             <option value="{{ value }}">{{ text }}</option>
@@ -65,13 +97,14 @@
                     {% endfor %}
                 </select>
             {% elif field.name == 'description' %}
-                <textarea name="{{ field.name }}" class="form-control" rows="5" id="{{ field.id_for_label }}">{{ field.value|default:'' }}</textarea>
+                <textarea name="{{ field.name }}" class="form-control" rows="5" id="{{ field.id_for_label }}" placeholder="Опишите проект...">{{ field.value|default:'' }}</textarea>
             {% else %}
                 <input type="{{ field.field.widget.input_type|default:'text' }}" 
                        name="{{ field.name }}" 
                        class="form-control" 
                        id="{{ field.id_for_label }}"
                        value="{{ field.value|default:'' }}"
+                       placeholder="Введите название..."
                        {% if field.field.required %}required{% endif %}>
             {% endif %}
 
@@ -85,8 +118,8 @@
         {% endfor %}
         
         <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-create text-white shadow-sm flex-grow-1">Создать проект</button>
-            <a href="javascript:history.back()" class="btn btn-outline-secondary" style="border-radius: 10px; padding: 12px 25px;">Отмена</a>
+            <button type="submit" class="btn btn-create text-white flex-grow-1">Создать проект</button>
+            <a href="javascript:history.back()" class="btn btn-cancel">Отмена</a>
         </div>
       </form>
     </div>

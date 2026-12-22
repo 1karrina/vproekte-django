@@ -1,39 +1,116 @@
 {% extends 'core/base.html' %}
 {% block content %}
 <style>
-  .form-card { border-radius: 16px; border: 1px solid #e9ecef; box-shadow: 0 10px 30px rgba(0,0,0,0.05); background: #fff; }
-  .form-label { font-size: 0.9rem; color: #495057; font-weight: 600; margin-bottom: 8px; }
-  .form-control, .form-select { padding: 12px 15px; border-radius: 10px; border: 1px solid #ced4da; font-size: 1rem; }
-  .form-control:focus, .form-select:focus { border-color: #008C5A; box-shadow: 0 0 0 0.2rem rgba(0,140,90,0.15); }
-  .btn-create { background-color: #008C5A; border: none; padding: 12px 25px; border-radius: 10px; font-size: 1.05rem; font-weight: 600; }
-  .btn-create:hover { background-color: #00754b; }
-  .helptext { font-size: 0.8rem; color: #6c757d; margin-top: 5px; display: block; }
+  .form-card {
+      border-radius: 20px;
+      border: none;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.08);
+      background: #ffffff;
+      padding: 40px;
+  }
+  .form-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #212529;
+      text-align: center;
+      margin-bottom: 30px;
+  }
+  .form-label {
+      font-size: 0.95rem;
+      color: #495057;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: block;
+  }
+  .form-control {
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1.5px solid #dee2e6;
+      font-size: 1rem;
+      background-color: #f8f9fa;
+      transition: all 0.2s;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .form-control:focus {
+      border-color: #008C5A;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 0.25rem rgba(0,140,90,0.15);
+      outline: none;
+  }
+  .btn-create {
+      background-color: #008C5A;
+      border: none;
+      padding: 14px 25px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(0,140,90,0.3);
+  }
+  .btn-create:hover {
+      background-color: #00754b;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,140,90,0.4);
+  }
+  .btn-cancel {
+      border: 1.5px solid #dee2e6;
+      padding: 14px 25px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: #6c757d;
+      transition: all 0.2s;
+  }
+  .btn-cancel:hover {
+      background-color: #f8f9fa;
+      border-color: #adb5bd;
+  }
+  .helptext {
+      font-size: 0.8rem;
+      color: #6c757d;
+      margin-top: 6px;
+      display: block;
+  }
 </style>
+
 <div class="row justify-content-center mt-4 mb-5">
   <div class="col-md-8 col-lg-6">
-    <div class="form-card p-4 p-md-5">
-      <h3 class="text-center mb-4 fw-bold">Новая задача</h3>
+    <div class="form-card">
+      <h3 class="form-title">Новая задача</h3>
+      
       <form method="post">
         {% csrf_token %}
         {% for field in form %}
           <div class="mb-3">
             <label class="form-label">{{ field.label }}</label>
+            
             {% if field.name == 'description' or field.name == 'requirements' %}
-              <textarea name="{{ field.name }}" class="form-control" rows="4">{{ field.value|default:'' }}</textarea>
+                <textarea name="{{ field.name }}" class="form-control" rows="4" id="{{ field.id_for_label }}">{{ field.value|default:'' }}</textarea>
             {% elif field.name == 'deadline' %}
-              <input type="date" name="{{ field.name }}" class="form-control" min="{% now 'Y-m-d' %}" value="{{ field.value|date:'Y-m-d'|default:'' }}" required>
+                <input type="date" name="{{ field.name }}" class="form-control" id="{{ field.id_for_label }}" 
+                       min="{% now 'Y-m-d' %}" value="{{ field.value|date:'Y-m-d'|default:'' }}" required>
             {% elif field.name == 'payment_amount' %}
-              <input type="number" name="{{ field.name }}" class="form-control" step="0.01" min="0" value="{{ field.value|default:'' }}" required>
+                <input type="number" name="{{ field.name }}" class="form-control" id="{{ field.id_for_label }}" 
+                       step="0.01" min="0" value="{{ field.value|default:'' }}" required placeholder="Например, 5000">
             {% else %}
-              <input type="{{ field.field.widget.input_type|default:'text' }}" name="{{ field.name }}" class="form-control" value="{{ field.value|default:'' }}" {% if field.field.required %}required{% endif %}>
+                <input type="{{ field.field.widget.input_type|default:'text' }}" 
+                       name="{{ field.name }}" class="form-control" id="{{ field.id_for_label }}"
+                       value="{{ field.value|default:'' }}"
+                       {% if field.field.required %}required{% endif %}>
             {% endif %}
-            {% if field.help_text %}<div class="helptext">{{ field.help_text|safe }}</div>{% endif %}
-            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors }}</div>{% endif %}
+
+            {% if field.help_text %}
+              <div class="helptext">{{ field.help_text|safe }}</div>
+            {% endif %}
+            {% if field.errors %}
+              <div class="text-danger small mt-1">{{ field.errors }}</div>
+            {% endif %}
           </div>
         {% endfor %}
+        
         <div class="d-flex gap-2 mt-4">
-          <button type="submit" class="btn btn-create text-white shadow-sm flex-grow-1">Создать задачу</button>
-          <a href="javascript:history.back()" class="btn btn-outline-secondary" style="border-radius: 10px; padding: 12px 25px;">Отмена</a>
+            <button type="submit" class="btn btn-create text-white flex-grow-1">Создать задачу</button>
+            <a href="javascript:history.back()" class="btn btn-cancel">Отмена</a>
         </div>
       </form>
     </div>
