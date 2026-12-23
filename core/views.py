@@ -5,12 +5,15 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import HttpResponse
 from django.utils import timezone
-from django.db.models import Sum, Count, Q
+from django.db.models import Sum, Count, Q, Avg
 from django.core.paginator import Paginator
-from .models import Profile, BusinessUnit, Project, Task, Application, Assignment, Payment, PortfolioItem
-from .forms import RegisterForm, ProjectForm, TaskForm, ApplicationForm, ResultForm, PortfolioForm, ProfileForm
+from .models import (Profile, BusinessUnit, Project, Task, Application,
+                     Assignment, Payment, PortfolioItem, Review)
+from .forms import (RegisterForm, ProjectForm, TaskForm, ApplicationForm,
+                    ResultForm, PortfolioForm, ProfileForm)
 
 
+# Декоратор проверки роли: пускает только пользователей с указанными ролями.
 def role_required(*roles):
     def decorator(view_func):
         def wrapped(request, *args, **kwargs):
@@ -25,6 +28,7 @@ def role_required(*roles):
     return decorator
 
 
+# Регистрация: создаёт User, сигнал автоматически создаёт Profile.
 def register(request):
     if request.user.is_authenticated:
         return redirect('home')
@@ -40,11 +44,11 @@ def register(request):
     return render(request, 'core/register.html', {'form': form})
 
 
+# Главная: контент зависит от роли (студент, руководитель, куратор, финансист).
 @login_required
 def home(request):
     profile = request.user.profile
     ctx = {'profile': profile}
-
     if profile.role in ('student', 'teacher'):
         ctx['available_tasks'] = Task.objects.filter(status='open')[:5]
         ctx['my_applications'] = Application.objects.filter(student=request.user)
@@ -63,20 +67,18 @@ def home(request):
     return render(request, 'core/home.html', ctx)
 
 
+# Лента задач: фильтр по направлению, поиск, пагинация (5 на страницу).
 @login_required
 def task_list(request):
     tasks = Task.objects.filter(status='open').select_related('project', 'project__business_unit').order_by('-created_at')
     bu = request.GET.get('bu')
     query = request.GET.get('q')
-    
     if bu:
         tasks = tasks.filter(project__business_unit_id=bu)
     if query:
         tasks = tasks.filter(Q(title__icontains=query) | Q(description__icontains=query))
-
     paginator = Paginator(tasks, 5)
     page_obj = paginator.get_page(request.GET.get('page'))
-
     return render(request, 'core/task_list.html', {
         'page_obj': page_obj,
         'business_units': BusinessUnit.objects.all(),
@@ -85,6 +87,7 @@ def task_list(request):
     })
 
 
+# Детальная страница задачи.
 @login_required
 def task_detail(request, pk):
     task = get_object_or_404(Task, pk=pk)
@@ -92,6 +95,7 @@ def task_detail(request, pk):
     return render(request, 'core/task_detail.html', {'task': task, 'already': already})
 
 
+# Подача заявки: проверка, что студент ещё не подавал на эту задачу.
 @login_required
 @role_required('student', 'teacher')
 def apply_task(request, pk):
@@ -113,6 +117,7 @@ def apply_task(request, pk):
     return render(request, 'core/apply_task.html', {'form': form, 'task': task})
 
 
+# Создание проекта (только руководитель).
 @login_required
 @role_required('manager')
 def project_create(request):
@@ -130,6 +135,7 @@ def project_create(request):
     return render(request, 'core/project_form.html', {'form': form})
 
 
+# Детальная страница проекта.
 @login_required
 def project_detail(request, pk):
     project = get_object_or_404(Project, pk=pk)
@@ -137,6 +143,7 @@ def project_detail(request, pk):
     return render(request, 'core/project_detail.html', {'project': project, 'tasks': tasks})
 
 
+# Создание задачи (только руководитель).
 @login_required
 @role_required('manager')
 def task_create(request, project_pk):
@@ -154,6 +161,7 @@ def task_create(request, project_pk):
     return render(request, 'core/task_form.html', {'form': form, 'project': project})
 
 
+# Заявки руководителя: фильтр по статусу, пагинация.
 @login_required
 @role_required('manager')
 def incoming_applications(request):
@@ -161,13 +169,12 @@ def incoming_applications(request):
     status_filter = request.GET.get('status', '')
     if status_filter:
         apps = apps.filter(status=status_filter)
-
     paginator = Paginator(apps, 10)
     page_obj = paginator.get_page(request.GET.get('page'))
-    
     return render(request, 'core/incoming_applications.html', {'page_obj': page_obj, 'status_filter': status_filter})
 
 
+# Одобрение заявки: создаёт назначение (Assignment), статус заявки — approved.
 @login_required
 @role_required('manager')
 def approve_application(request, pk):
@@ -178,11 +185,11 @@ def approve_application(request, pk):
     app.status = 'approved'
     app.save()
     Assignment.objects.create(task=app.task, student=app.student)
-    send_status_email(app.student, 'Заявка одобрена', f'Ваша заявка на задачу {app.task.title} одобрена!')
     messages.success(request, f'Заявка от {app.student.username} одобрена.')
     return redirect('incoming_applications')
 
 
+# Отклонение заявки с комментарием.
 @login_required
 @role_required('manager')
 def reject_application(request, pk):
@@ -196,12 +203,14 @@ def reject_application(request, pk):
     return render(request, 'core/reject_application.html', {'application': app})
 
 
+# Мои задачи (назначения) студента.
 @login_required
 def my_assignments(request):
     assignments = Assignment.objects.filter(student=request.user).select_related('task')
     return render(request, 'core/my_assignments.html', {'assignments': assignments})
 
 
+# Отправка результата студентом: статус → on_review.
 @login_required
 def submit_result(request, pk):
     assignment = get_object_or_404(Assignment, pk=pk, student=request.user)
@@ -222,6 +231,7 @@ def submit_result(request, pk):
     return render(request, 'core/submit_result.html', {'form': form, 'assignment': assignment})
 
 
+# Приёмка работ руководителем: фильтр по статусу.
 @login_required
 @role_required('manager')
 def review_assignments(request):
@@ -234,6 +244,7 @@ def review_assignments(request):
     return render(request, 'core/review_assignments.html', {'items': items, 'status_filter': status_filter})
 
 
+# Приёмка работы: ключевая логика. Создаёт Payment и увеличивает баланс студента.
 @login_required
 @role_required('manager')
 def accept_assignment(request, pk):
@@ -241,30 +252,21 @@ def accept_assignment(request, pk):
     if assignment.status != 'on_review':
         messages.warning(request, 'Задача не на проверке.')
         return redirect('review_assignments')
-    
     assignment.status = 'accepted'
-    rating = request.POST.get('rating')
-    comment = request.POST.get('comment')
-    if rating:
-        Review.objects.create(assignment=assignment, rating=rating, comment=comment)
     assignment.save()
-
     amount = assignment.task.payment_amount
-    
     Payment.objects.update_or_create(
         assignment=assignment,
         defaults={'amount': amount, 'status': 'accrued'},
     )
-    
     profile = assignment.student.profile
     profile.balance += amount
     profile.save()
-
-    send_status_email(assignment.student, 'Работа принята', f'Ваша работа по задаче {assignment.task.title} принята. Начислено {amount} руб.')
     messages.success(request, f'Задача принята. Начислено {amount} руб.')
     return redirect('review_assignments')
 
 
+# Отправка на доработку.
 @login_required
 @role_required('manager')
 def request_revision(request, pk):
@@ -278,17 +280,19 @@ def request_revision(request, pk):
     return render(request, 'core/request_revision.html', {'assignment': assignment})
 
 
+# Вознаграждения студента: баланс, график, история.
 @login_required
 def my_payments(request):
     payments = Payment.objects.filter(assignment__student=request.user).select_related('assignment__task')
     total_paid = payments.filter(status='paid').aggregate(s=Sum('amount'))['s'] or 0
     return render(request, 'core/my_payments.html', {
-        'payments': payments, 
+        'payments': payments,
         'total_paid': total_paid,
         'balance': request.user.profile.balance
     })
 
 
+# Портфолио студента: загрузка работ.
 @login_required
 def my_portfolio(request):
     items = PortfolioItem.objects.filter(student=request.user).order_by('-created_at')
@@ -305,40 +309,47 @@ def my_portfolio(request):
     return render(request, 'core/my_portfolio.html', {'items': items, 'form': form})
 
 
+# Редактирование профиля (карта, навыки, вуз).
+@login_required
+def edit_profile(request):
+    profile = request.user.profile
+    if request.method == 'POST':
+        form = ProfileForm(request.POST, instance=profile)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Данные профиля обновлены!')
+            return redirect('edit_profile')
+    else:
+        form = ProfileForm(instance=profile)
+    return render(request, 'core/edit_profile.html', {'form': form})
+
+
+# Дашборд куратора: агрегация статистики, фильтр по датам, диаграмма.
 @login_required
 @role_required('curator', 'admin')
 def dashboard(request):
-    today = timezone.now().date()
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
-
     payments = Payment.objects.all()
-    
     if start_date:
         payments = payments.filter(created_at__date__gte=start_date)
     if end_date:
         payments = payments.filter(created_at__date__lte=end_date)
-
     ctx = {
         'projects_total': Project.objects.count(),
-        'projects_published': Project.objects.filter(status='published').count(),
         'tasks_total': Task.objects.count(),
-        'tasks_open': Task.objects.filter(status='open').count(),
         'students_total': Profile.objects.filter(role='student').count(),
-        'apps_total': Application.objects.count(),
-        'apps_approved': Application.objects.filter(status='approved').count(),
-        'assignments_accepted': Assignment.objects.filter(status='accepted').count(),
         'accrued_total': payments.filter(status='accrued').aggregate(s=Sum('amount'))['s'] or 0,
         'paid_total': payments.filter(status='paid').aggregate(s=Sum('amount'))['s'] or 0,
         'by_bu': BusinessUnit.objects.annotate(projects=Count('project')),
         'chart_data': BusinessUnit.objects.annotate(task_count=Count('project__tasks')).values('name', 'task_count'),
-        'recent_payments': Payment.objects.select_related('assignment__student').order_by('-created_at')[:5],
         'start_date': start_date,
         'end_date': end_date
     }
     return render(request, 'core/dashboard.html', ctx)
 
 
+# Экспорт начислений в CSV (кириллица корректна за счёт BOM).
 @login_required
 @role_required('curator', 'admin', 'finance')
 def export_payments_csv(request):
@@ -360,6 +371,38 @@ def export_payments_csv(request):
     return response
 
 
+# Экспорт начислений в Excel (openpyxl).
+@login_required
+@role_required('curator', 'admin', 'finance')
+def export_excel(request):
+    import openpyxl
+    from django.http import HttpResponse
+    from openpyxl.styles import Font, PatternFill
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Начисления"
+    headers = ['Студент', 'Карта', 'Задача', 'Проект', 'Сумма', 'Статус']
+    ws.append(headers)
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(start_color="212529", end_color="212529", fill_type="solid")
+    for p in Payment.objects.select_related('assignment__student', 'assignment__task__project'):
+        a = p.assignment
+        ws.append([
+            a.student.get_full_name() or a.student.username,
+            a.student.profile.card_number,
+            a.task.title,
+            a.task.project.title,
+            float(p.amount),
+            p.get_status_display(),
+        ])
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = 'attachment; filename="payments.xlsx"'
+    wb.save(response)
+    return response
+
+
+# Реестр начислений для финансиста.
 @login_required
 @role_required('finance', 'admin')
 def finance_accruals(request):
@@ -367,6 +410,7 @@ def finance_accruals(request):
     return render(request, 'core/finance_accruals.html', {'payments': payments})
 
 
+# Выплата: статус paid, фиксация даты, уменьшение баланса студента.
 @login_required
 @role_required('finance', 'admin')
 def mark_paid(request, pk):
@@ -380,71 +424,13 @@ def mark_paid(request, pk):
         profile.save()
         messages.success(request, 'Выплата проведена. Баланс студента обновлен.')
     return redirect('finance_accruals')
-@login_required
-def edit_profile(request):
-    profile = request.user.profile
-    if request.method == 'POST':
-        form = ProfileForm(request.POST, instance=profile)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Данные профиля успешно обновлены!')
-            return redirect('edit_profile')
-    else:
-        form = ProfileForm(instance=profile)
-    return render(request, 'core/edit_profile.html', {'form': form})
 
-from django.core.mail import send_mail
-from django.conf import settings
 
-def send_status_email(user, subject, message):
-    # Временная функция для имитации отправки (в консоль)
-    print(f"\n=== EMAIL ДЛЯ {user.email} ===\nТема: {subject}\n{message}\n=====================\n")
-
-@login_required
-@role_required('curator', 'admin', 'finance')
-def export_excel(request):
-    import openpyxl
-    from django.http import HttpResponse
-    from openpyxl.styles import Font, PatternFill
-    
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "Начисления"
-    
-    # Заголовки
-    headers = ['Студент', 'Карта', 'Задача', 'Проект', 'Сумма', 'Статус']
-    ws.append(headers)
-    
-    # Стили для заголовков
-    for cell in ws[1]:
-        cell.font = Font(bold=True, color="FFFFFF")
-        cell.fill = PatternFill(start_color="212529", end_color="212529", fill_type="solid")
-        
-    for p in Payment.objects.select_related('assignment__student', 'assignment__task__project'):
-        a = p.assignment
-        ws.append([
-            a.student.get_full_name() or a.student.username,
-            a.student.profile.card_number,
-            a.task.title,
-            a.task.project.title,
-            float(p.amount),
-            p.get_status_display(),
-        ])
-        
-    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    response['Content-Disposition'] = 'attachment; filename="payments.xlsx"'
-    wb.save(response)
-    return response
-
-from django.db.models import Avg, Count
-from .models import Review
-
+# Рейтинг: средний балл и количество отзывов на основе модели Review.
 @login_required
 def student_rating(request):
-    # Получаем всех студентов, считаем средний балл и кол-во отзывов
     students = Profile.objects.filter(role='student').annotate(
         avg_rating=Avg('user__assignments__review__rating'),
         reviews_count=Count('user__assignments__review')
     ).order_by('-avg_rating', '-reviews_count')
-
     return render(request, 'core/student_rating.html', {'students': students})

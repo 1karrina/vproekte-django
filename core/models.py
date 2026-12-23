@@ -4,6 +4,8 @@ from django.utils import timezone
 
 
 class Profile(models.Model):
+    """Профиль пользователя. Расширяет стандартную модель User (связь 1:1).
+    Хранит роль, вуз, номер карты, баланс и навыки (портфолио)."""
     ROLE_CHOICES = [
         ('student', 'Студент'),
         ('teacher', 'Преподаватель'),
@@ -26,6 +28,7 @@ class Profile(models.Model):
 
 
 class BusinessUnit(models.Model):
+    """Справочник бизнес-направлений компании (например, «Разведка и добыча»)."""
     name = models.CharField(max_length=200, unique=True)
 
     def __str__(self):
@@ -33,6 +36,7 @@ class BusinessUnit(models.Model):
 
 
 class Project(models.Model):
+    """Проект руководителя. Содержит задачи и привязан к бизнес-направлению."""
     STATUS_CHOICES = [
         ('draft', 'Черновик'),
         ('published', 'Опубликован'),
@@ -51,6 +55,7 @@ class Project(models.Model):
 
 
 class Task(models.Model):
+    """Задача в рамках проекта. Оплата фиксированная (payment_amount), дедлайн — дата."""
     STATUS_CHOICES = [
         ('open', 'Открыта'),
         ('closed', 'Закрыта'),
@@ -69,6 +74,7 @@ class Task(models.Model):
 
 
 class Application(models.Model):
+    """Заявка студента на задачу. Уникальна: один студент — одна заявка на задачу."""
     STATUS_CHOICES = [
         ('pending', 'На рассмотрении'),
         ('invited', 'Приглашён на собеседование'),
@@ -90,6 +96,7 @@ class Application(models.Model):
 
 
 class Assignment(models.Model):
+    """Назначение — создаётся при одобрении заявки. Хранит статус выполнения и результат."""
     STATUS_CHOICES = [
         ('in_work', 'В работе'),
         ('on_review', 'На проверке'),
@@ -110,6 +117,7 @@ class Assignment(models.Model):
 
 
 class Payment(models.Model):
+    """Выплата. Создаётся при приёмке задачи. Одна выплата — одно назначение (1:1)."""
     STATUS_CHOICES = [
         ('accrued', 'Начислено'),
         ('paid', 'Выплачено'),
@@ -125,6 +133,7 @@ class Payment(models.Model):
 
 
 class PortfolioItem(models.Model):
+    """Работа в портфолио студента (название, описание, файл)."""
     student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='portfolio')
     title = models.CharField(max_length=200, verbose_name="Название работы")
     description = models.TextField(verbose_name="Описание работы")
@@ -133,7 +142,10 @@ class PortfolioItem(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.student.username})"
+
+
 class Review(models.Model):
+    """Оценка руководителя (1–5) и отзыв. Одна оценка — одно назначение (1:1)."""
     assignment = models.OneToOneField(Assignment, on_delete=models.CASCADE, related_name='review')
     rating = models.PositiveIntegerField(default=5, verbose_name="Оценка (1-5)")
     comment = models.TextField(blank=True, verbose_name="Отзыв руководителя")

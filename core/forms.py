@@ -1,12 +1,13 @@
-from django.utils import timezone
-from django.core.exceptions import ValidationError
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
+from django.utils import timezone
+from django.core.exceptions import ValidationError
 from .models import Project, Task, Application, Assignment, PortfolioItem, Profile
 
 
 class RegisterForm(UserCreationForm):
+    """Форма регистрации: поля User + дополнительные поля Profile (роль, вуз, карта)."""
     ROLE_CHOICES = [
         ('student', 'Студент'),
         ('teacher', 'Преподаватель'),
@@ -40,17 +41,21 @@ class RegisterForm(UserCreationForm):
 
 
 class ProjectForm(forms.ModelForm):
+    """Форма создания проекта: название, описание, бизнес-направление."""
     class Meta:
         model = Project
         fields = ('title', 'description', 'business_unit')
 
 
 class TaskForm(forms.ModelForm):
+    """Форма создания задачи: название, описание, требования, сумма, дедлайн.
+    clean_deadline проверяет, что дата не в прошлом."""
     class Meta:
         model = Task
         fields = ('title', 'description', 'requirements', 'payment_amount', 'deadline')
         widgets = {
-            'deadline': forms.DateInput(attrs={'type': 'date', 'class': 'form-control', 'min': timezone.now().date().isoformat()}),
+            'deadline': forms.DateInput(attrs={'type': 'date', 'class': 'form-control',
+                                               'min': timezone.now().date().isoformat()}),
         }
 
     def clean_deadline(self):
@@ -61,6 +66,7 @@ class TaskForm(forms.ModelForm):
 
 
 class ApplicationForm(forms.ModelForm):
+    """Форма подачи заявки: только поле мотивации."""
     class Meta:
         model = Application
         fields = ('motivation',)
@@ -68,22 +74,25 @@ class ApplicationForm(forms.ModelForm):
 
 
 class ResultForm(forms.ModelForm):
+    """Форма отправки результата: файл и/или ссылка."""
     class Meta:
         model = Assignment
         fields = ('result_file', 'result_url')
 
 
 class PortfolioForm(forms.ModelForm):
+    """Форма загрузки работы в портфолио: название, описание, файл."""
     class Meta:
         model = PortfolioItem
         fields = ('title', 'description', 'file')
+
+
 class ProfileForm(forms.ModelForm):
+    """Форма редактирования профиля: имя, фамилия, email, вуз, карта, навыки."""
     class Meta:
         model = Profile
         fields = ('first_name', 'last_name', 'email', 'university', 'card_number', 'competencies')
-        # Мы берем поля из модели User и Profile. Чтобы не было ошибки, сделаем это вручную.
-    
-    # Переопределяем поля, которые относятся к User
+
     first_name = forms.CharField(label='Имя', max_length=100, required=False)
     last_name = forms.CharField(label='Фамилия', max_length=100, required=False)
     email = forms.EmailField(label='Email', required=False)
